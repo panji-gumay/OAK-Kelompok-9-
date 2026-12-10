@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cloud the Code</title>
+<style>
+:root{--bg:#141833;--panel:#1f2548;--line:#3a4280;--ink:#eef1ff;--mut:#a9b0e0;--cy:#5ad1e6;--gold:#ffcf5a;--ok:#7fe3a1;--bad:#ff8a8a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Baloo 2','Trebuchet MS',system-ui,sans-serif;display:flex;justify-content:center;min-height:100%}
+#app{width:100%;max-width:760px;padding:10px}
+#hud{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.chip{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:4px 12px;font-weight:700}
+.chip b{color:var(--gold)}
+#ms{flex:1;min-width:200px;font-size:15px}
+canvas{width:100%;display:block;border-radius:18px;border:3px solid var(--line);background:#20264d;touch-action:manipulation;cursor:pointer}
+#say{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px 14px;margin-top:8px;min-height:84px}
+#say .av{font-size:34px;line-height:1}
+#say .nm{color:var(--cy);font-weight:800}
+#say p{margin:2px 0 0;line-height:1.35;font-size:16px}
+.help{color:var(--mut);font-size:13px;margin:6px 2px}
+#modal{position:fixed;inset:0;background:rgba(10,12,30,.78);display:flex;align-items:center;justify-content:center;padding:14px;z-index:5}
+#mb{background:var(--panel);border:3px solid var(--cy);border-radius:22px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:18px}
+#mb h2{margin:0 0 6px;font-size:22px}
+#mb p{margin:6px 0;line-height:1.4}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+.row span{flex:1;min-width:120px}
+button{font:inherit;font-weight:700;background:var(--cy);color:#0d1230;border:0;border-radius:12px;padding:7px 14px;cursor:pointer}
+button.alt{background:#2e3669;color:var(--ink);border:2px solid var(--line)}
+button.on{background:var(--gold)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bar{height:14px;background:#141833;border-radius:8px;overflow:hidden;border:1px solid var(--line);flex:1;min-width:100px}
+.bar i{display:block;height:100%;background:var(--cy);transition:width .2s}
+.msg{min-height:22px;font-weight:700}
+.good{color:var(--ok)}.warn{color:var(--bad)}
+input[type=range]{width:100%;accent-color:#5ad1e6}
+.sdg{background:#f5a623;color:#2b1700;border-radius:16px;padding:12px;margin:10px 0;font-weight:700}
+#intro{position:fixed;inset:0;z-index:9;background:radial-gradient(circle at 50% 20%,#2c3470,#141833 70%);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto}
+.ic{max-width:880px;width:100%;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center}
+.stage{display:flex;align-items:center;justify-content:center;padding:14px;border:3px solid var(--line);border-radius:28px;background:radial-gradient(ellipse at 50% 85%,#4a548f 0,#2c3470 35%,#1f2548 70%)}
+.side{text-align:left}
+@media (max-width:700px){.ic{grid-template-columns:1fr}#pv{max-width:210px}}
+.ttl{font-size:clamp(36px,10vw,64px);margin:0;line-height:1;letter-spacing:1px;animation:gl 2.4s infinite steps(1)}
+@keyframes gl{0%,90%{text-shadow:3px 0 #ff9bb3,-3px 0 #5ad1e6}92%{text-shadow:-6px 2px #ff9bb3,6px -2px #5ad1e6}95%{text-shadow:6px 0 #ff9bb3,-5px 0 #5ad1e6}100%{text-shadow:3px 0 #ff9bb3,-3px 0 #5ad1e6}}
+.sub{color:var(--mut);margin:8px 0 4px;line-height:1.35}
+#pv{width:100%;max-width:320px;aspect-ratio:5/7;height:auto;background:transparent;cursor:pointer}
+.eb{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.eb button{font-size:22px;padding:4px 12px;background:var(--panel);border:2px solid var(--line)}
+.wr{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start;align-items:center;margin:8px 0}
+.wr em{font-style:normal;color:var(--mut);width:64px;text-align:left;font-weight:700}
+.sw{width:30px;height:30px;padding:0;border-radius:50%;border:3px solid var(--line)}
+.sw.sel{border-color:var(--gold)}
+#nmi{font:inherit;font-weight:700;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:6px 12px;text-align:center;width:180px;margin:6px 0 10px}
+#st{font-size:20px;padding:10px 28px}
+#home{position:fixed;inset:0;z-index:10;background:#141833;overflow:auto}
+#hc{position:absolute;inset:0;width:100%;height:100%;cursor:default}
+.hm{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 16px 80px;text-align:center}
+.logo small{display:block;color:var(--gold);font-weight:800;font-size:18px}
+.logo .ttl{font-size:clamp(52px,16vw,110px);line-height:.9;transform:rotate(-3deg);margin:4px 0}
+.tag{color:var(--mut);margin-top:8px;display:block}
+.mn{display:flex;flex-direction:column;gap:10px;width:min(300px,86vw)}
+.big{font-size:34px;padding:8px;border-radius:18px;background:var(--gold);box-shadow:0 6px 0 #b8902a}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #b8902a}
+.big2{font-size:18px;padding:9px}
+.hi{position:fixed;inset:0;z-index:11;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,30,.88)}
+.hk{background:var(--panel);border:3px solid var(--cy);border-radius:22px;padding:20px;width:100%;max-width:480px;max-height:88vh;overflow:auto;text-align:left;line-height:1.45}
+.hk b{font-size:22px;color:var(--gold)}
+.hk button{margin-top:10px}
+#chase{position:fixed;inset:0;z-index:10;background:#141833}
+#cc{position:absolute;inset:0;width:100%;height:100%;cursor:default}
+.cap{position:absolute;top:14%;left:0;right:0;text-align:center;padding:0 12px;font-size:clamp(24px,6vw,40px);font-weight:800;color:var(--gold);text-shadow:3px 3px 0 #141833;animation:shk .3s infinite steps(2)}
+@keyframes shk{0%{transform:translate(0,0)}50%{transform:translate(2px,-2px)}}
+.skip{position:absolute;top:12px;right:12px;z-index:12}
+#pnm{font:inherit;font-weight:700;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:8px 12px;width:100%;margin-top:6px}
+.ig{font-size:34px;margin:0}
+#talk{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 15%,#2c3470,#141833 70%);overflow:auto;padding:14px;display:flex}
+.tc{max-width:760px;width:100%;margin:auto}
+#tk{width:100%;height:auto;display:block}
+.tp{background:var(--panel);border:3px solid var(--cy);border-radius:20px;padding:14px;margin-top:10px;line-height:1.4}
+.tp h2{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.cap,.ttl{animation:none}}
+.hi p{margin:6px 0}
+.hf{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(--mut);font-size:13px;z-index:1}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#sg{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 15%,#2c3470,#141833 70%);overflow:auto;padding:14px;display:flex}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="chip">Koin <b id="coins">0</b></div>
+    <div class="chip">Kapasitas <b id="cap">0</b> prompt/dtk</div>
+    <button class="alt" onclick="openMap()">🗺️ Peta</button>
+    <button class="alt" onclick="openDash()">📊 Dashboard</button>
+    <button class="alt" onclick="showHome()">🏠 Menu</button>
+    <button class="alt" onclick="openWd()">👕 Ganti baju</button>
+    <button class="alt" onclick="resetGame()">↻ Ulangi dari awal</button>
+    <div id="ms"></div>
+  </div>
+  <canvas id="cv" width="720" height="440" aria-label="Ruang data pusat cloud"></canvas>
+  <div class="help">Jelajahi kota dengan panah / WASD atau ketuk jalan. Ketuk peta kecil (atau tekan M) untuk membuka peta, lalu ikuti panah emas ke tempat misi. Ketuk robot untuk memunculkan emoji, lalu pilih satu. Ketuk stasiun (atau tekan E di dekatnya) untuk memulai misi.</div>
+  <div id="say"><div class="av">🤖</div><div><div class="nm" id="nm">Nimbus, robot pemandu</div><p id="tx"></p></div></div>
+</div>
+<div id="home"><canvas id="hc"></canvas>
+<div class="hm">
+<div class="logo"><small>Misi Pusat Data</small><h1 class="ttl">CLOUD<br>THE CODE</h1><span class="tag">Bantu robot memeriksa server sebelum semuanya kacau!</span></div>
+<div class="mn"><button class="big" id="hp" onclick="homePlay()">MAIN</button><button class="alt big2" onclick="homeWd()">Lemari baju</button><button class="alt big2" onclick="homeInfo('how')">Cara bermain</button><button class="alt big2" onclick="homeInfo('about')">Tentang proyek</button></div>
+<div id="hi" class="hi" hidden></div>
+</div><div class="hf">Kelompok 9: AI Generatif Berbasis Cloud</div></div>
+<div id="chase" hidden><canvas id="cc"></canvas><div class="cap" id="capTxt">AAAH! Monster kode mengejarku!</div><button class="alt skip" id="sk" onclick="chaseEnd()">Lewati</button>
+<div id="nmp" class="hi" hidden><div class="hk"><b>Fiuh, selamat!</b><p>Terima kasih sudah menolongku. Siapa namamu?</p><input id="pnm" maxlength="14" placeholder="Tulis namamu" aria-label="Namamu" onkeydown="if(event.key==='Enter')chaseDone()"><button onclick="chaseDone()">Lanjut</button></div></div></div>
+<div id="intro"><div class="ic"><div class="stage"><canvas id="pv" width="300" height="420"></canvas></div><div class="side">
+<h2 class="ig" id="ig">Hai!</h2>
+<p class="sub">Server pusat data mulai terlihat mencurigakan. Ribuan prompt masuk sekaligus dan semuanya terlihat janggal. Pilih penampilan robot pemandumu, lalu bereskan infrastrukturnya!</p>
+
+<p class="sub">Ketuk robotnya untuk memunculkan pilihan emoji.</p>
+<div id="wd"></div>
+<input id="nmi" maxlength="12" value="Nimbus" aria-label="Nama robot"><br>
+<button id="st" onclick="startGame()">Mulai misi</button>
+</div></div></div>
+<div id="talk" hidden><div class="tc"><div class="stage"><canvas id="tk" width="640" height="360"></canvas></div><div class="tp" id="tp"></div></div></div>
+<div id="modal" hidden><div id="mb"></div></div>
+<div id="sg" hidden><div class="tc"><div class="stage"><canvas id="sc" width="720" height="440" aria-label="Ruang misi interaktif"></canvas></div><div class="tp" id="sp"></div></div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+/* PARAMETER MODEL EDUKATIF (bukan hasil benchmark perangkat keras nyata).
+   Kapasitas ilustratif: core=3, GPU=12, TPU=20 prompt/detik per unit.
+   Bagian serial Amdahl=10%; penalti koherensi=7% per operasi data basi (minimum 60%). */
+const KAP={core:3,gpu:12,tpu:20,serial:.1,penMin:.6,penStep:.07};
+const MODEL_NOTE='Catatan model: angka kapasitas CPU, GPU, TPU, latensi, dan penalti merupakan parameter ilustratif untuk pembelajaran. Angka ini bukan hasil benchmark server/perangkat keras nyata.';
+const cv=$('#cv'),g=cv.getContext('2d');
+const W=720,H=440,WW=1500,WH=950;
+const M=['Misi 1: Seimbangkan beban prompt di Load Balancer','Misi 2: Pasang inti multicore agar latensi 200 ms atau kurang','Misi 3: Bangun klaster GPU/TPU minimal 60 prompt/dtk','Misi 4: Jaga koherensi cache antar-prosesor (MESI)','Misi 5: Hadapi lonjakan 100 prompt/dtk dari pengguna'];
+const ST=[
+ {id:'lb',n:'Load Balancer',ic:'🚦',x:140,y:250,w:120,h:90,c:'#5ad1e6'},
+ {id:'cpu',n:'Rak Multicore',ic:'🏢',x:640,y:90,w:120,h:90,c:'#b69cff'},
+ {id:'gpu',n:'Klaster GPU/TPU',ic:'🏭',x:1180,y:230,w:160,h:110,c:'#ffcf5a'},
+ {id:'cache',n:'Cache Koheren',ic:'📚',x:200,y:640,w:130,h:90,c:'#ff9bb3'},
+ {id:'out',n:'Gerbang Pengguna',ic:'🏟️',x:760,y:620,w:150,h:100,c:'#7fe3a1'}
+];
+let S={coins:250,m:0,cores:1,gpu:0,tpu:0,stars:0};
+const cap=()=>Math.round((S.cores*KAP.core+S.gpu*KAP.gpu+S.tpu*KAP.tpu)*(S.pen||1));
+function hud(){$('#coins').textContent=S.coins;$('#cap').textContent=cap();$('#ms').textContent=M[S.m]||'Semua misi selesai. Kerja bagus!'}
+function say(t){$('#tx').textContent=t}
+function modal(h){$('#mb').innerHTML=h;$('#modal').hidden=false}
+function closeM(){$('#modal').hidden=true}
+const cx=s=>({x:s.x+s.w/2,y:s.y+s.h+22});
+
+/* ---------- robot & input ---------- */
+let R={x:590,y:520,tx:590,ty:520,pend:null,face:1},cam={x:0,y:0};
+const keys={};
+addEventListener('keydown',e=>{
+  if(SG)return;
+  if(!$('#modal').hidden||!$('#talk').hidden){if(e.key==='Escape'){closeM();if(TK)tkClose()}return}
+  const k=e.key.toLowerCase();keys[k]=1;
+  if(k==='e')nearOpen();
+  if(k==='m'&&e.target.tagName!=='INPUT')openMap();
+  if(k>='1'&&k<='5'&&e.target.tagName!=='INPUT')pop(+k);
+  if(k.startsWith('arrow'))e.preventDefault();
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+cv.addEventListener('click',e=>{
+  if(!$('#modal').hidden)return;
+  const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)*W/r.width,sy=(e.clientY-r.top)*H/r.height;
+  if(sx>W-158&&sy<106){openMap();return}
+  const x=sx+cam.x,y=sy+cam.y;
+  if(wheelClick('g',R.x,R.y,x,y))return;
+  if(npcClick(x,y))return;
+  const s=ST.find(s=>x>s.x&&x<s.x+s.w&&y>s.y&&y<s.y+s.h+30);
+  if(s){const p=cx(s);R.tx=p.x;R.ty=p.y;R.pend=s}
+  else{R.tx=Math.max(20,Math.min(WW-20,x));R.ty=Math.max(40,Math.min(WH-20,y));R.pend=null}
+});
+function nearSt(){return ST.find(s=>{const p=cx(s);return Math.hypot(R.x-p.x,R.y-p.y)<55})}
+function nearOpen(){const s=nearSt();if(s)openSt(s.id);else{const n=NPC.find(n=>Math.hypot(R.x-n.x,R.y-n.y)<60);if(n)openTalk(n)}}
+
+/* ---------- kota & peta ---------- */
+const ROADS=[[0,430,WW,70],[560,0,60,WH],[1060,0,60,WH]];
+const TREES=[];for(let i=0;i<170;i++){const x=(i*397)%WW,y=(i*251+40)%WH;if(!ROADS.some(r=>x>r[0]-30&&x<r[0]+r[2]+30&&y>r[1]-30&&y<r[1]+r[3]+30)&&!ST.some(s=>x>s.x-40&&x<s.x+s.w+40&&y>s.y-40&&y<s.y+s.h+70))TREES.push([x,y])}
+const HOUSES=[[760,330],[900,290],[1260,560],[1320,700],[60,780],[420,820],[1000,820],[1250,860],[60,120],[420,150]];
+function drawCity(t){
+  cam.x=Math.max(0,Math.min(WW-W,R.x-W/2));cam.y=Math.max(0,Math.min(WH-H,R.y-H/2));
+  g.save();g.translate(-Math.round(cam.x),-Math.round(cam.y));
+  g.fillStyle='#243058';g.fillRect(0,0,WW,WH);
+  g.fillStyle='#2a3a66';for(let i=0;i<WW;i+=120)for(let j=0;j<WH;j+=120)if((i+j)/120%2==0)g.fillRect(i,j,120,120);
+  g.fillStyle='#3a4280';ROADS.forEach(r=>g.fillRect(r[0],r[1],r[2],r[3]));
+  g.strokeStyle='#ffcf5a';g.lineWidth=3;g.setLineDash([16,14]);g.beginPath();g.moveTo(0,465);g.lineTo(WW,465);g.moveTo(590,0);g.lineTo(590,WH);g.moveTo(1090,0);g.lineTo(1090,WH);g.stroke();g.setLineDash([]);
+  TREES.forEach(p=>{g.fillStyle='#1d5a4a';g.beginPath();g.arc(p[0],p[1],16,0,7);g.fill();g.fillStyle='#2f8f6f';g.beginPath();g.arc(p[0]-3,p[1]-4,10,0,7);g.fill()});
+  GEDUNG.forEach(([x,y,w,h,c],i)=>{
+    g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x+8,y+8,w,h);g.fillStyle=c;g.fillRect(x,y,w,h);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x,y,w,10);
+    for(let r=0;r<h/22-1;r++)for(let k=0;k<w/22-1;k++){g.fillStyle=Math.sin(i*7+r*3+k*5+t/1500)>-.3?'#ffcf5a':'#1a2050';g.fillRect(x+10+k*22,y+18+r*22,12,12)}
+    g.fillStyle='#e0566e';g.fillRect(x+w/2-2,y-14,4,14)});
+  for(let x=60;x<WW;x+=150){[424,508].forEach(y=>{g.fillStyle='rgba(255,207,90,.18)';g.beginPath();g.arc(x,y-14,16,0,7);g.fill();g.fillStyle='#ffcf5a';g.fillRect(x-2,y-14,4,14);g.beginPath();g.arc(x,y-16,4,0,7);g.fill()})}
+  HALTE.forEach(([x,y])=>{
+    g.fillStyle='#8a93d6';g.fillRect(x,y-30,4,30);g.fillRect(x+56,y-30,4,30);g.fillStyle='#5ad1e6';g.fillRect(x-6,y-38,72,9);g.fillStyle='#4a548f';g.fillRect(x+8,y-12,44,6);
+    g.fillStyle='#fff';g.textAlign='center';g.font='18px sans-serif';g.fillText('🚌',x+30,y-44);g.font='700 10px sans-serif';g.fillText('HALTE',x+30,y+10)});
+  HOUSES.forEach(h=>{g.fillStyle='#4a548f';g.fillRect(h[0],h[1],54,40);g.fillStyle='#e0566e';g.beginPath();g.moveTo(h[0]-6,h[1]);g.lineTo(h[0]+27,h[1]-22);g.lineTo(h[0]+60,h[1]);g.fill();g.fillStyle='#ffcf5a';g.fillRect(h[0]+10,h[1]+12,10,10);g.fillRect(h[0]+34,h[1]+12,10,10)});
+}
+function drawCars(t){[[0,445,1,'#ff8a5a'],[250,445,1,'#e0566e'],[800,445,1,'#7fe3a1'],[1100,445,1,'#b69cff'],[600,485,-1,'#ff8a5a'],[1200,485,-1,'#5ad1e6'],[100,485,-1,'#7fe3a1'],[500,445,1,'#5ad1e6'],[300,485,-1,'#ffcf5a'],[900,485,-1,'#b69cff']].forEach(([o,y,d,c])=>{const x=(((o+d*t/12)%(WW+80))+WW+80)%(WW+80)-40;g.fillStyle=c;g.beginPath();g.roundRect(x-20,y-9,40,18,6);g.fill();g.fillStyle='#20264d';g.fillRect(x-8+d*4,y-6,12,12)})}
+const GEDUNG=[[300,40,100,150,'#3a4a8a'],[900,30,110,160,'#4a3f8a'],[1380,60,90,170,'#2f5f8a'],[1380,520,90,140,'#4a3f8a'],[450,560,90,140,'#2f5f8a'],[640,780,110,130,'#3a4a8a'],[1140,760,100,150,'#4a3f8a']];
+const HALTE=[[330,395],[880,510],[480,300],[1140,560]];
+GEDUNG.push([20,250,80,150,'#2f5f8a'],[640,300,90,110,'#4a3f8a'],[1180,40,110,120,'#3a4a8a'],[20,540,80,160,'#4a3f8a'],[350,700,90,110,'#2f5f8a'],[960,680,80,110,'#3a4a8a']);
+HOUSES.push([140,540],[260,560],[1000,360],[1180,380],[700,880],[880,850],[1400,820],[300,880],[1380,380],[1180,640]);
+function bus(x,y,v,c){
+  const w=v?28:74,h=v?74:28;g.fillStyle=c;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,7);g.fill();g.fillStyle='#bfe9ff';
+  for(let i=0;i<4;i++){if(v)g.fillRect(x-9,y-h/2+8+i*16,18,10);else g.fillRect(x-w/2+8+i*16,y-9,10,18)}
+}
+function drawBuses(t){
+  [[200,445,1,0,'#ff6b8a'],[700,485,-1,0,'#b69cff'],[700,605,-1,1,'#ff8a5a'],[900,1105,-1,1,'#ffcf5a'],[500,1075,1,1,'#7fe3a1'],[1000,485,-1,0,'#5ad1e6'],[100,575,1,1,'#ffcf5a'],[500,605,-1,1,'#7fe3a1'],[300,1075,1,1,'#b69cff']].forEach(([o,l,d,v,c])=>{
+    const L=v?WH:WW,p=(((o+d*t/16)%(L+160))+L+160)%(L+160)-80;
+    if(v)bus(l,p,1,c);else bus(p,l,0,c)});
+}
+const NPC=[
+ {n:'Kurir Bit',x:300,y:410,ax:'x',a:[220,520],sp:40,o:{c:'#ff9bb3',hat:1,acc:2},l:'Beban yang dibagi rata ke semua node membuat server tidak macet. Itu tugas load balancer!'},
+ {n:'Petugas Cache',x:700,y:520,ax:'x',a:[640,1000],sp:35,o:{c:'#7fe3a1',hat:4,acc:1},l:'Kalau satu inti menulis data, salinan di inti lain harus dinyatakan Invalid. Itu inti protokol MESI!'},
+ {n:'Teknisi GPU',x:1130,y:620,ax:'y',a:[520,740],sp:30,o:{c:'#ffcf5a',hat:1,acc:0},l:'GPU dan TPU cepat karena mengerjakan perkalian matriks secara paralel masif.'},
+ {n:'Si Inti',x:545,y:200,ax:'y',a:[120,400],sp:28,o:{c:'#b69cff',hat:2,acc:3},l:'Menambah inti prosesor memang mempercepat, tetapi ada bagian program yang tetap berurutan.'},
+ {n:'Turis Prompt',x:900,y:560,ax:'x',a:[780,1040],sp:32,o:{c:'#ff8a5a',hat:3,acc:0},l:'Aku mau kirim ribuan prompt sekaligus! Semoga servernya kuat, ya.'},
+ {n:'Warga SDG',x:1300,y:420,ax:'x',a:[1180,1450],sp:30,o:{c:'#dfe4ff',hat:0,acc:2},l:'SDG 9: infrastruktur komputasi awan yang andal menopang industri dan inovasi kota kita.'}
+];
+{const NN=['Bita','Nano','Piksel','Byte','Kilo','Giga','Tera','Router','Switch','Paket','Token','Kernel','Thread','Registri'],CL=['#ff9bb3','#7fe3a1','#ffcf5a','#b69cff','#ff8a5a','#dfe4ff'],LN=[['x',412],['x',522],['y',545],['y',635],['y',1045],['y',1135]],LS=['Kota ini makin ramai, ya!','Aku sedang patroli server.','Jangan lupa cek peta kalau tersesat.','Prompt pengguna hari ini luar biasa banyak!','Misi kamu sudah sampai mana?'];
+ for(let i=0;i<14;i++){const ln=LN[i%6],len=ln[0]==='x'?1100:700,s=20+Math.random()*(len-360),p=s+Math.random()*320;
+  const n={n:NN[i],sp:28+Math.random()*16,o:{c:CL[i%6],hat:i%5,acc:(i+2)%4},a:[s,s+340],ax:ln[0],l:LS[i%5]};n[ln[0]]=p;n[ln[0]==='x'?'y':'x']=ln[1];NPC.push(n)}}
+NPC.forEach(n=>{n.dir=1;n.e=-9999});
+function drawNpcs(t){
+  const d=Math.min(.05,(t-(drawNpcs.l||t))/1000);drawNpcs.l=t;const now=performance.now();npcTalk(now);
+  NPC.forEach((n,i)=>{
+    const near=Math.hypot(R.x-n.x,R.y-n.y)<75||(n.tk&&now<n.tk.u);
+    if(!near){n[n.ax]+=n.dir*n.sp*d;if(n[n.ax]>n.a[1])n.dir=-1;if(n[n.ax]<n.a[0])n.dir=1}
+    const pt=n.tk&&now<n.tk.u?NPC[n.tk.p]:null,face=pt?(pt.x>n.x?1:-1):near?(R.x>n.x?1:-1):(n.ax==='x'?n.dir:1);
+    drawBot(g,n.x,n.y,t+i*400,face,n.o);
+    g.font='700 11px sans-serif';g.textAlign='center';const w=g.measureText(n.n).width+10;
+    g.fillStyle='rgba(20,24,51,.8)';g.fillRect(n.x-w/2,n.y-58,w,15);g.fillStyle='#fff';g.fillText(n.n,n.x,n.y-47);
+    speech(n,i,now);if(!(n.tk&&now<n.tk.u)&&(now-n.e<2500||Math.floor(t/1000+i*3)%10===0)){
+      g.fillStyle='#fff';g.strokeStyle='#20264d';g.lineWidth=2;g.beginPath();g.arc(n.x,n.y-76,12,0,7);g.fill();g.stroke();
+      g.font='15px sans-serif';g.textBaseline='middle';g.fillStyle='#000';g.fillText(EMJ[1+(i%5)],n.x,n.y-75);g.textBaseline='alphabetic'}
+  });
+}
+const CHAT=[['Halo! Servernya aman?','Aman! Beban sudah seimbang.'],['Kamu lihat bug tadi?','Sudah kuusir ke cache!'],['Prompt hari ini banyak!','GPU kita siap melayani.'],['Mau naik bus?','Boleh, halte ada di dekat sini.'],['Cache-mu masih koheren?','Selalu! MESI menjaganya.'],['Ayo foto bareng!','Siap, kita kompak!'],['Kota ini makin ramai.','Itu tanda infrastrukturnya jalan!']];
+function npcTalk(now){
+  for(let i=0;i<NPC.length;i++){const a=NPC[i];if((a.tk&&now<a.tk.u)||now<(a.cd||0))continue;
+    for(let j=i+1;j<NPC.length;j++){const b=NPC[j];if((b.tk&&now<b.tk.u)||now<(b.cd||0))continue;
+      if(Math.hypot(a.x-b.x,a.y-b.y)<46){const c=Math.floor(Math.random()*CHAT.length),u=now+3600;
+        a.tk={p:j,u,s:0,c,t0:now};b.tk={p:i,u,s:1,c,t0:now};a.cd=b.cd=u+7000;break}}}
+}
+function speech(n,i,now){
+  if(!n.tk||now>=n.tk.u)return;const turn=now-n.tk.t0<1800?0:1;if(turn!==n.tk.s)return;
+  const s=CHAT[n.tk.c][turn];g.font='11px sans-serif';g.textAlign='center';const w=g.measureText(s).width+14;
+  g.fillStyle='#fff';g.strokeStyle='#20264d';g.lineWidth=2;g.beginPath();g.roundRect(n.x-w/2,n.y-88,w,22,8);g.fill();g.stroke();
+  g.fillStyle='#20264d';g.fillText(s,n.x,n.y-73);
+}
+function npcClick(x,y){
+  const n=NPC.find(n=>Math.abs(x-n.x)<26&&Math.abs(y-(n.y-8))<36);
+  if(!n)return false;n.e=performance.now();openTalk(n);return true;
+}
+/* ---------- ruang interaksi dengan robot lain ---------- */
+const QB=[
+ {q:'Apa tugas utama load balancer?',o:['Membagi beban prompt ke banyak server','Menyimpan data secara permanen','Mendinginkan ruang server'],a:0,h:'Ia menjaga agar tidak ada satu node yang kewalahan.'},
+ {q:'Dalam MESI, inti A menulis data X yang juga disimpan inti B. Bagaimana status salinan di B?',o:['Invalid','Shared','Exclusive'],a:0,h:'Salinan lama tidak boleh dipakai lagi setelah ada penulisan.'},
+ {q:'Mengapa GPU/TPU cocok untuk AI generatif?',o:['Mengerjakan perkalian matriks secara paralel masif','Hanya menyimpan berkas','Mengatur lampu jalan'],a:0,h:'Model AI butuh jutaan operasi matriks sekaligus.'},
+ {q:'Mengapa menambah inti prosesor makin lama makin kurang efektif?',o:['Ada bagian program yang tetap berurutan','Inti menjadi berat','Listriknya selalu habis'],a:0,h:'Ingat hukum Amdahl.'},
+ {q:'Apa yang dimaksud koherensi cache?',o:['Semua prosesor melihat data yang konsisten','Cache dihapus setiap detik','Prosesor berhenti bekerja'],a:0,h:'Salinan data di banyak cache harus selaras.'},
+ {q:'SDG 9 berkaitan dengan apa?',o:['Industri, inovasi, dan infrastruktur','Air bersih dan sanitasi','Kehidupan bawah laut'],a:0,h:'Cloud adalah infrastruktur komputasi.'}
+];
+const HT=['Pasangkan beban 3+1, 3+1, dan 2+2 supaya tiap node pas 4.','Pilih sekitar 6 inti agar latensi turun sampai 200 ms.','Beli 3 TPU untuk 60 prompt/dtk, lalu tambah GPU.','Penulisan membuat salinan lain Invalid. Baca tanpa pemilik lain berarti Exclusive.','Kapasitas = inti x3 + GPU x12 + TPU x20. Targetnya 100.'];
+NPC.forEach((n,i)=>n.q=i%6);
+let TK=null,TKE={u:0,n:0,ue:'',ne:'',tos:0};
+function openTalk(n){TK={n,mode:'q',sp:'',msg:'',bad:0,ord:[0,1,2].sort(()=>Math.random()-.5)};n.tk={p:-1,u:Infinity,s:2,c:0,t0:0};TKE={u:0,n:0,ue:'',ne:'',tos:0};$('#talk').hidden=false;tkView()}
+function tkClose(){const n=TK.n;n.tk=null;n.cd=performance.now()+3000;$('#talk').hidden=true;TK=null}
+function tkView(){
+  const n=TK.n,q=QB[n.q];let h=`<h2 style="margin:0 0 6px">${n.n}</h2>`;
+  if(TK.mode==='q')h+=`<p>Sebelum ngobrol, jawab dulu ya: <b>${q.q}</b></p>`+TK.ord.map(i=>`<div class="row"><button class="alt" style="flex:1;text-align:left" onclick="tkAns(${i})">${q.o[i]}</button></div>`).join('');
+  else{h+=`<p>${TK.sp}</p>`;
+    if(TK.mode==='emo')h+='<div class="row">'+EMJ.slice(1).map((e,i)=>`<button class="alt" style="font-size:22px" onclick="tkEmo(${i+1})">${e}</button>`).join('')+'</div>';
+    else h+=`<div class="row"><button onclick="tkDo('chat')">Ngobrol</button><button onclick="tkDo('tos')">Tos 🙌</button><button onclick="tkDo('emo')">Tukar emoji</button><button onclick="tkDo('hint')">Minta petunjuk misi</button></div>`}
+  h+=`<p class="msg ${TK.bad?'warn':'good'}">${TK.msg}</p><div class="row"><button class="alt" onclick="tkClose()">Pamit</button></div>`;
+  $('#tp').innerHTML=h;
+}
+function tkAns(i){
+  const q=QB[TK.n.q];
+  if(i===q.a){let r='';if(!TK.n.paid){TK.n.paid=1;S.coins+=15;hud();r=' Kamu dapat 15 koin!'}
+    TK.mode='menu';TK.bad=0;TK.sp='Betul sekali! Sekarang kita bisa berinteraksi. Mau apa?';TK.msg='Jawaban benar.'+r;TKE.ne='😀';TKE.n=performance.now()}
+  else{TK.bad=1;TK.msg='Belum tepat. Petunjuk: '+q.h}
+  tkView();
+}
+function tkDo(a){
+  const now=performance.now();TK.msg='';TK.bad=0;
+  if(a==='chat')TK.sp=TK.n.l;
+  if(a==='tos'){TKE.tos=now;TKE.ue=TKE.ne='🙌';TKE.u=TKE.n=now;TK.sp='Tos! Kita tim yang kompak.'}
+  if(a==='emo'){TK.mode='emo';TK.sp='Pilih emoji untuk dikirim.'}
+  if(a==='hint')TK.sp='Petunjuk: '+(HT[S.m]||'Semua misi selesai, nikmati kotanya!');
+  tkView();
+}
+function tkEmo(i){const now=performance.now();TKE.ue=EMJ[i];TKE.u=now;TKE.ne=EMJ[1+Math.floor(Math.random()*5)];TKE.n=now+400;TK.mode='menu';TK.sp='Emojimu dibalas!';tkView()}
+function tkBub(c,x,y,e,t0){
+  const a=performance.now()-t0;if(!e||a<0||a>2600)return;
+  const s=a<200?a/200*1.25:1;c.save();c.globalAlpha=a>2200?1-(a-2200)/400:1;c.translate(x,y-54);c.scale(s,s);
+  c.fillStyle='#fff';c.strokeStyle='#20264d';c.lineWidth=1.5;c.beginPath();c.arc(0,0,11,0,7);c.fill();c.stroke();
+  c.font='14px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#000';c.fillText(e,0,1);c.restore();
+}
+function tkLoop(t){
+  requestAnimationFrame(tkLoop);if(!TK)return;
+  const c=$('#tk').getContext('2d'),now=performance.now(),ta=now-TKE.tos,off=ta<900?Math.sin(ta/900*Math.PI)*14:0;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,640,360);c.setTransform(3,0,0,3,0,0);
+  c.fillStyle='rgba(255,255,255,.08)';[62,151].forEach(x=>{c.beginPath();c.ellipse(x,100,34,8,0,0,7);c.fill()});
+  drawBot(c,62+off,78,t,1,O);drawBot(c,151-off,78,t+500,-1,TK.n.o);
+  c.font='700 8px sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText($('#nm').textContent.split(',')[0]+' ('+P+')',62,112);c.fillText(TK.n.n,151,112);
+  tkBub(c,62+off,78,TKE.ue,TKE.u);tkBub(c,151-off,78,TKE.ne,TKE.n);
+}
+requestAnimationFrame(tkLoop);
+function mapDraw(c,x0,y0,w,h,big,t){
+  const kx=w/WW,ky=h/WH;
+  c.fillStyle='rgba(20,24,51,.88)';c.fillRect(x0,y0,w,h);c.strokeStyle='#5ad1e6';c.lineWidth=2;c.strokeRect(x0,y0,w,h);
+  c.fillStyle='#3a4280';ROADS.forEach(r=>c.fillRect(x0+r[0]*kx,y0+r[1]*ky,r[2]*kx,r[3]*ky));
+  ST.forEach((s,i)=>{c.fillStyle=i<S.m?'#7fe3a1':i===S.m?'#ffcf5a':'#6b73a8';c.fillRect(x0+s.x*kx,y0+s.y*ky,Math.max(6,s.w*kx),Math.max(6,s.h*ky));
+    if(big){c.fillStyle='#fff';c.font='700 13px sans-serif';c.textAlign='center';c.fillText(s.ic+' '+s.n,x0+(s.x+s.w/2)*kx,y0+s.y*ky-6)}});
+  const a=ST[S.m];if(a){c.strokeStyle='#ffcf5a';c.lineWidth=2;c.beginPath();c.arc(x0+(a.x+a.w/2)*kx,y0+(a.y+a.h/2)*ky,6+Math.sin(t/200)*2+(big?4:0),0,7);c.stroke()}
+  c.fillStyle='#5ad1e6';c.beginPath();c.arc(x0+R.x*kx,y0+R.y*ky,big?6:3.5,0,7);c.fill();
+  if(!big){c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1;c.strokeRect(x0+cam.x*kx,y0+cam.y*ky,W*kx,H*ky)}
+}
+function drawHud2(t){
+  mapDraw(g,W-158,8,150,95,0,t);
+  const s=ST[S.m];if(!s)return;
+  const p=cx(s),sx=p.x-cam.x,sy=p.y-cam.y-30;
+  if(sx<10||sx>W-10||sy<10||sy>H-10){
+    const a=Math.atan2(sy-H/2,sx-W/2),ex=Math.max(26,Math.min(W-26,sx)),ey=Math.max(26,Math.min(H-26,sy));
+    g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle='#ffcf5a';g.beginPath();g.moveTo(16,0);g.lineTo(-10,-11);g.lineTo(-10,11);g.fill();g.restore();
+    g.fillStyle='#fff';g.font='700 11px sans-serif';g.textAlign='center';
+    g.fillText(s.n+', '+Math.round(Math.hypot(p.x-R.x,p.y-R.y)/10)+' m',Math.max(70,Math.min(W-70,ex)),Math.max(14,Math.min(H-8,ey+(ey<H/2?28:-20))))}
+}
+function openMap(){
+  modal('<h2>Peta kota</h2><p>Ketuk bangunan atau titik mana saja di peta, lalu robot akan berjalan ke sana.</p><canvas id="mp" width="640" height="410" style="width:100%;border-radius:14px;cursor:pointer"></canvas><div class="row"><button class="alt" onclick="closeM()">Tutup</button></div>');
+  const c=$('#mp'),x=c.getContext('2d');
+  const draw=t=>{if($('#modal').hidden||!$('#mp'))return;x.clearRect(0,0,640,410);mapDraw(x,10,24,620,380,1,t);requestAnimationFrame(draw)};requestAnimationFrame(draw);
+  c.onclick=e=>{const r=c.getBoundingClientRect(),wx=((e.clientX-r.left)*640/r.width-10)/620*WW,wy=((e.clientY-r.top)*410/r.height-24)/380*WH;
+    if(wx<0||wy<0||wx>WW||wy>WH)return;
+    const s=ST.find(s=>wx>s.x-30&&wx<s.x+s.w+30&&wy>s.y-30&&wy<s.y+s.h+30);
+    if(s){const p=cx(s);R.tx=p.x;R.ty=p.y;R.pend=s}else{R.tx=wx;R.ty=wy;R.pend=null}
+    closeM();say(s?'Oke, kita menuju '+s.n+'.':'Kita jalan ke titik itu.')};
+}
+
+/* ---------- stasiun ---------- */
+const ids=ST.map(s=>s.id);
+function openSt(id){
+  const i=ids.indexOf(id);
+  if(i>S.m){say('Stasiun ini masih terkunci. Selesaikan dulu '+M[S.m].split(':')[0]+', baru kita ke sini.');return}
+  if(i<S.m&&(id==='lb'||id==='cache')){say('Stasiun ini sudah beres. Pantau terus, ya. Sekarang fokus ke '+(M[S.m]||'perayaan').split(':')[0]+'.');return}
+  ({lb:lbOpen,cpu:cpuOpen,gpu:gpuOpen,cache:cacheOpen,out:outOpen})[id]();
+}
+
+/* Misi 1: load balancer */
+const LW=[3,1,2,3,1,2];let LA=[];
+function lbOpen(){sgOpen('lb')}
+function lbR(msg){
+  const L=[0,0,0];LA.forEach((n,i)=>{if(n>=0)L[n]+=LW[i]});
+  let h='<h2>Load Balancer</h2><p>Setiap prompt pengguna punya beban berbeda. Bagikan ke 3 node server agar tidak ada node yang melebihi beban <b>4</b>.</p>';
+  LW.forEach((w,i)=>{h+=`<div class="row"><span>Prompt ${i+1} (beban ${w})</span>`+[0,1,2].map(n=>`<button class="${LA[i]===n?'on':'alt'}" onclick="lbP(${i},${n})">Node ${n+1}</button>`).join('')+'</div>'});
+  h+=L.map((l,n)=>`<div class="row"><span>Node ${n+1}</span><div class="bar"><i style="width:${Math.min(100,l/4*100)}%;background:${l>4?'#ff8a8a':'#5ad1e6'}"></i></div><b>${l}/4</b></div>`).join('');
+  h+=`<p class="msg ${msg.startsWith('Node')?'warn':'good'}">${msg}</p><div class="row"><button onclick="lbGo()">Kirim distribusi</button><button class="alt" onclick="closeM()">Tutup</button></div>`;
+  modal(h);
+}
+function lbP(i,n){LA[i]=n;lbR('')}
+function lbGo(){
+  const L=[0,0,0];LA.forEach((n,i)=>{if(n>=0)L[n]+=LW[i]});
+  if(LA.includes(-1))return lbR('Node belum lengkap: masih ada prompt yang belum dibagi.');
+  const o=L.findIndex(l=>l>4);
+  if(o>=0)return lbR(`Node ${o+1} kelebihan beban. Coba seimbangkan lagi.`);
+  S.coins+=60;S.m=1;hud();closeM();
+  say('Mantap! Beban merata, tidak ada server yang macet. Kamu dapat 60 koin. Berikutnya ke Rak Multicore untuk mempercepat satu prompt dengan banyak inti.');
+}
+
+/* Misi 2: multicore */
+function cpuOpen(){sgOpen('mc')}
+/* Misi 3: GPU/TPU */
+function gpuOpen(){sgOpen('gc')}
+/* Misi 4: koherensi cache */
+function cacheOpen(){sgOpen('cache')}
+/* Misi 5: lonjakan */
+function outOpen(){sgOpen('out')}
+/* ---------- gambar ---------- */
+const bits=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*H,v:10+Math.random()*25,s:Math.random()<.5?'0':'1'}));
+function rr(x,y,w,h,r,f){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=f;g.fill()}
+function drawSt(s,t){
+  const i=ids.indexOf(s.id),act=i===S.m,done=i<S.m,lock=i>S.m;
+  g.globalAlpha=lock?.5:1;
+  rr(s.x+4,s.y+10,s.w,s.h,12,'rgba(0,0,0,.35)');
+  rr(s.x,s.y,s.w,s.h,12,'#2c3470');
+  rr(s.x,s.y,s.w,18,{upperLeft:12,upperRight:12,lowerLeft:0,lowerRight:0}.upperLeft,s.c);
+  for(let k=0;k<5;k++){rr(s.x+10,s.y+26+k*(s.h-34)/5,s.w-20,(s.h-34)/5-4,4,'#1a2050');
+    g.fillStyle=Math.sin(t/300+k+i)>0?s.c:'#4a548f';g.fillRect(s.x+s.w-24,s.y+30+k*(s.h-34)/5,8,5)}
+  if(s.id==='gpu'){for(let k=0;k<S.gpu;k++){g.fillStyle='#5ad1e6';g.fillRect(s.x+14+k*10,s.y+30,8,14)}
+    for(let k=0;k<S.tpu;k++){g.fillStyle='#ffcf5a';g.fillRect(s.x+14+k*10,s.y+50,8,14)}}
+  if(s.id==='cpu'){g.fillStyle='#b69cff';for(let k=0;k<S.cores;k++)g.fillRect(s.x+14+k*11,s.y+32,8,8)}
+  g.globalAlpha=1;g.fillStyle='#eef1ff';g.font='700 13px sans-serif';g.textAlign='center';
+  g.font='15px sans-serif';g.fillText(s.ic,s.x+14,s.y+15);g.font='700 13px sans-serif';g.fillText(s.n,s.x+s.w/2,s.y+s.h+16);
+  if(act){g.strokeStyle='#ffcf5a';g.lineWidth=3;g.setLineDash([8,6]);g.lineDashOffset=-t/40;g.beginPath();g.roundRect(s.x-6,s.y-6,s.w+12,s.h+12,16);g.stroke();g.setLineDash([]);
+    g.font='28px sans-serif';g.fillText('❗',s.x+s.w/2,s.y-12+Math.sin(t/200)*4)}
+  if(done)g.fillText('✅',s.x+s.w-8,s.y+4);
+  if(lock)g.fillText('🔒',s.x+s.w-8,s.y+4);
+}
+function drawRobot(t){drawBot(g,R.x,R.y,t,R.face,O);drawEmote(g,R.x,R.y);drawWheel(g,R.x,R.y,'g')}
+function drawBot(c,x,y,t,face,o){
+  const b=Math.sin(t/200)*3,ty=y-26+b,q=(a,d,w,h,r,f)=>{c.beginPath();c.roundRect(a,d,w,h,r);c.fillStyle=f;c.fill()};
+  c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x,y+22,18,6,0,0,7);c.fill();
+  if(o.acc===3){c.fillStyle='#e0566e';c.beginPath();c.moveTo(x-14,y-4+b);c.lineTo(x+14,y-4+b);c.lineTo(x+22,y+24+b);c.lineTo(x-22,y+24+b);c.fill()}
+  q(x-22,y-2+b,7,16,4,o.c);q(x+15,y-2+b,7,16,4,o.c);q(x-15,y-6+b,30,26,9,o.c);q(x-17,ty,34,24,10,o.c);
+  c.fillStyle='rgba(255,255,255,.35)';c.fillRect(x-12,y+2+b,24,3);
+  
+  q(x-13,y-22+b,26,15,7,'#20264d');
+  c.fillStyle='#5ad1e6';c.fillRect(x-9+face*2,y-18+b,5,6);c.fillRect(x+3+face*2,y-18+b,5,6);
+  if(o.hat===0){c.strokeStyle=o.c;c.lineWidth=2;c.beginPath();c.moveTo(x,ty);c.lineTo(x,y-36+b);c.stroke();c.fillStyle='#ffcf5a';c.beginPath();c.arc(x,y-38+b,4+Math.sin(t/150),0,7);c.fill()}
+  if(o.hat===1){c.fillStyle='#ffcf5a';c.beginPath();c.arc(x,ty+2,17,Math.PI,0);c.fill();c.fillRect(x-20,ty,40,4)}
+  if(o.hat===2){c.fillStyle='#ff9bb3';[-1,1].forEach(s=>{c.beginPath();c.moveTo(x+s*17,ty+4);c.lineTo(x+s*14,ty-12);c.lineTo(x+s*3,ty);c.fill()})}
+  if(o.hat===3){c.fillStyle='#ffcf5a';c.beginPath();c.moveTo(x-14,ty+1);c.lineTo(x-14,ty-12);c.lineTo(x-7,ty-5);c.lineTo(x,ty-14);c.lineTo(x+7,ty-5);c.lineTo(x+14,ty-12);c.lineTo(x+14,ty+1);c.fill()}
+  if(o.hat===4){c.strokeStyle='#ff9bb3';c.lineWidth=3;c.beginPath();c.arc(x,ty+9,19,Math.PI*1.05,Math.PI*1.95);c.stroke();q(x-22,ty+7,6,12,3,'#ff9bb3');q(x+16,ty+7,6,12,3,'#ff9bb3')}
+  if(o.acc===1){c.strokeStyle='#ffcf5a';c.lineWidth=2;c.strokeRect(x-11+face*2,y-20+b,10,10);c.strokeRect(x+1+face*2,y-20+b,10,10)}
+  if(o.acc===2){q(x-16,y-6+b,32,6,3,'#e0566e');q(x+8,y-2+b,6,12,3,'#e0566e')}
+}
+function oldRobot(t){
+  const b=Math.sin(t/200)*3,x=R.x,y=R.y;
+  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(x,y+22,18,6,0,0,7);g.fill();
+  rr(x-15,y-6+b,30,26,9,'#dfe4ff');rr(x-17,y-26+b,34,24,10,'#f4f6ff');
+  rr(x-13,y-22+b,26,15,7,'#20264d');
+  g.fillStyle='#5ad1e6';g.fillRect(x-9+R.face*2,y-18+b,5,6);g.fillRect(x+3+R.face*2,y-18+b,5,6);
+  g.strokeStyle='#dfe4ff';g.lineWidth=2;g.beginPath();g.moveTo(x,y-26+b);g.lineTo(x,y-36+b);g.stroke();
+  g.fillStyle='#ffcf5a';g.beginPath();g.arc(x,y-38+b,4+Math.sin(t/150),0,7);g.fill();
+  rr(x-22,y-2+b,7,16,4,'#b9c1f2');rr(x+15,y-2+b,7,16,4,'#b9c1f2');
+}
+let last=0;
+function frame(t){
+  const dt=Math.min(.05,(t-last)/1000);last=t;
+  if($('#modal').hidden&&$('#talk').hidden&&!SG){
+    let dx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),dy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+    if(dx||dy){R.pend=null;R.tx=R.x;R.ty=R.y;const l=Math.hypot(dx,dy);R.x+=dx/l*170*dt;R.y+=dy/l*170*dt;R.face=dx||R.face}
+    else{const ddx=R.tx-R.x,ddy=R.ty-R.y,d=Math.hypot(ddx,ddy);
+      if(d>3){R.x+=ddx/d*170*dt;R.y+=ddy/d*170*dt;R.face=ddx>0?1:-1}
+      else if(R.pend){const s=R.pend;R.pend=null;openSt(s.id)}}
+    R.x=Math.max(20,Math.min(WW-20,R.x));R.y=Math.max(40,Math.min(WH-24,R.y));
+  }
+  g.clearRect(0,0,W,H);
+  g.fillStyle='#20264d';g.fillRect(0,0,W,H);
+  drawCity(t);
+  if(0){g.strokeStyle='#2c3470';g.lineWidth=1;
+  for(let x=0;x<W;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
+  for(let y=0;y<H;y+=40){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  g.font='12px monospace';g.textAlign='left';
+  bits.forEach(b=>{b.y-=b.v*dt;if(b.y<0){b.y=H;b.x=Math.random()*W}g.fillStyle='rgba(90,209,230,.22)';g.fillText(b.s,b.x,b.y)});
+  const P=[0,1,2,4].map(i=>({x:ST[i].x+ST[i].w/2,y:ST[i].y+ST[i].h/2}));
+  g.strokeStyle='rgba(90,209,230,.25)';g.lineWidth=3;g.setLineDash([2,8]);g.beginPath();P.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke();
+  const cc={x:ST[3].x+60,y:ST[3].y+40};g.beginPath();g.moveTo(cc.x,cc.y);g.lineTo(P[1].x,P[1].y);g.stroke();g.setLineDash([]);
+  for(let i=0;i<3;i++){const f=((t/1800)+i/3)%1;g.fillStyle='#ffcf5a';g.beginPath();g.arc(P[i].x+(P[i+1].x-P[i].x)*f,P[i].y+(P[i+1].y-P[i].y)*f,4,0,7);g.fill()}
+  }
+  ST.forEach(s=>drawSt(s,t));drawCars(t);drawBuses(t);drawNpcs(t);drawRobot(t);g.restore();drawHud2(t);
+  const n=nearSt();
+  if(n&&$('#modal').hidden){const px=R.x-cam.x,py=R.y-cam.y;g.fillStyle='rgba(20,24,51,.9)';g.fillRect(px-76,py-96,152,20);g.fillStyle='#ffcf5a';g.font='700 12px sans-serif';g.textAlign='center';g.fillText('Tekan E atau ketuk bangunan',px,py-82)}
+  requestAnimationFrame(frame);
+}
+hud();
+say('Halo, aku Nimbus! Selamat datang di pusat data cloud. Tugasmu: bangun infrastruktur yang sanggup melayani ribuan prompt pengguna AI generatif. Mulai dari stasiun yang bertanda seru di Load Balancer.');
+/* ---------- intro & lemari baju ---------- */
+let O={c:'#dfe4ff',hat:0,acc:0,em:0,name:'Nimbus'},started=false,P='Pemain';
+const COL=['#dfe4ff','#ff9bb3','#7fe3a1','#ffcf5a','#b69cff','#ff8a5a'],HATS=['Antena','Helm teknisi','Telinga kucing','Mahkota','Headset'],ACC=['Polos','Kacamata','Syal','Jubah'];
+const EMJ=['','😀','😎','🤖','⭐','💻'];
+function wdR(){
+  const r=(l,a)=>`<div class="wr"><em>${l}</em>${a.join('')}</div>`;
+  $('#wd').innerHTML=r('Warna',COL.map((c,i)=>`<button class="sw ${O.c===c?'sel':''}" style="background:${c}" onclick="setO('c','${c}')" aria-label="Warna ${i+1}"></button>`))
+   +r('Topi',HATS.map((n,i)=>`<button class="${O.hat===i?'on':'alt'}" onclick="setO('hat',${i})">${n}</button>`))
+   +r('Gaya',ACC.map((n,i)=>`<button class="${O.acc===i?'on':'alt'}" onclick="setO('acc',${i})">${n}</button>`));
+}
+function setO(k,v){O[k]=v;wdR()}
+function openWd(){$('#ig').textContent='Hai, '+P+'!';$('#st').textContent='Simpan penampilan';$('#intro').hidden=false}
+function startGame(){
+  O.name=$('#nmi').value.trim()||'Nimbus';$('#nm').textContent=O.name+', robot pemandu';$('#intro').hidden=true;
+  if(!started){started=true;say('Halo, '+P+'! Aku '+O.name+', pemandumu. Selamat datang di pusat data cloud. Tugasmu: bangun infrastruktur yang sanggup melayani ribuan prompt pengguna AI generatif. Kota ini punya 5 tempat misi. Ikuti panah emas atau buka peta untuk menuju Load Balancer.')}
+}
+function resetGame(){if(confirm('Ulangi seluruh permainan dari awal? Semua progres sesi ini akan direset.'))location.reload()}
+const pc=$('#pv').getContext('2d');
+/* roda emoji: ketuk robot, lalu pilih */
+const WS={g:0,p:0},CF={g:{rad:62,br:17,mx:1500,hr:30},p:{rad:30,br:12,mx:75,hr:16}};
+function wpos(k,i,rx,ry){
+  const f=CF[k],d=ry-6-f.rad-f.br>=0?1:-1,a=Math.PI+(i+.5)/5*Math.PI;
+  return [Math.min(f.mx-f.br-2,Math.max(f.br+2,rx+f.rad*Math.cos(a))),ry-6+d*f.rad*Math.sin(a)];
+}
+function drawWheel(c,rx,ry,k){
+  if(!WS[k])return;const a=performance.now()-WS[k],f=CF[k];if(a>5000){WS[k]=0;return}
+  for(let i=0;i<5;i++){const t=a-i*60;if(t<0)continue;
+    const s=t<160?t/160*1.2:t<260?1.2-(t-160)/100*.2:1,[x,y]=wpos(k,i,rx,ry);
+    c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#fff';c.strokeStyle='#20264d';c.lineWidth=2;
+    c.beginPath();c.arc(0,0,f.br,0,7);c.fill();c.stroke();
+    c.font=Math.round(f.br*1.2)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#000';c.fillText(EMJ[i+1],0,1);c.restore()}
+}
+function wheelClick(k,rx,ry,x,y){
+  const f=CF[k];
+  if(WS[k]){let hit=false;for(let i=0;i<5;i++){const [px,py]=wpos(k,i,rx,ry);if(Math.hypot(px-x,py-y)<f.br+4){pop(i+1);hit=true;break}}WS[k]=0;return hit}
+  if(Math.hypot(x-rx,y-(ry-8))<f.hr){WS[k]=performance.now();return true}
+  return false;
+}
+$('#pv').addEventListener('click',e=>{const r=e.target.getBoundingClientRect();wheelClick('p',37,72,(e.clientX-r.left)*75/r.width,(e.clientY-r.top)*105/r.height)});
+let EM={e:'',t:-9999};
+function pop(i){EM.e=EMJ[i];EM.t=performance.now()}
+function emo(i){O.em=i;wdR();if(i)pop(i);else EM.e=''}
+function drawEmote(c,x,y){
+  const a=performance.now()-EM.t;if(!EM.e||a>2200)return;
+  const s=a<200?a/200*1.25:a<320?1.25-(a-200)/120*.25:1,al=a>1800?1-(a-1800)/400:1,cy=Math.max(22,y-58)-Math.sin(a/250)*2;
+  c.save();c.globalAlpha=al;c.translate(x,cy);c.scale(s,s);
+  c.fillStyle='#fff';c.strokeStyle='#20264d';c.lineWidth=2;
+  c.beginPath();c.arc(0,0,16,0,7);c.fill();c.stroke();
+  c.beginPath();c.moveTo(-5,13);c.lineTo(0,22);c.lineTo(5,13);c.fill();
+  c.fillStyle='#fff';c.fillRect(-4,12,8,3);
+  c.font='20px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#000';c.fillText(EM.e,0,1);
+  c.restore();
+}
+
+function pvLoop(t){if(!$('#intro').hidden){pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,300,420);pc.setTransform(4,0,0,4,0,0);drawBot(pc,37,72,t,1,O);drawEmote(pc,37,72);drawWheel(pc,37,72,'p')}requestAnimationFrame(pvLoop)}
+function pvLoopOld(t){if(!$('#intro').hidden){pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,150,150);pc.setTransform(2,0,0,2,0,0);drawBot(pc,37,42,t,1,O)}requestAnimationFrame(pvLoop)}
+/* ---------- beranda ---------- */
+const hc=$('#hc'),hg=hc.getContext('2d');let HW=0,HH=0,hl=0;
+function hsz(){HW=hc.width=innerWidth;HH=hc.height=innerHeight}
+addEventListener('resize',hsz);hsz();
+const HR=[0,1,2,3,4].map(i=>({x:Math.random()*innerWidth,sp:(i%2?1:-1)*(25+Math.random()*25),o:{c:COL[i],hat:(i+2)%5,acc:(i+1)%4},z:1.2+i*.12}));
+const HB=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),v:20+Math.random()*40,s:Math.random()<.5?'0':'1'}));
+function homeLoop(t){
+  requestAnimationFrame(homeLoop);
+  const dt=Math.min(.05,(t-hl)/1000);hl=t;if($('#home').hidden)return;
+  const gr=hg.createLinearGradient(0,0,0,HH);gr.addColorStop(0,'#141833');gr.addColorStop(1,'#2c3470');
+  hg.fillStyle=gr;hg.fillRect(0,0,HW,HH);
+  hg.font='14px monospace';hg.fillStyle='rgba(90,209,230,.28)';
+  HB.forEach(b=>{b.y+=b.v*dt/HH;if(b.y>1)b.y=0;hg.fillText(b.s,b.x*HW,b.y*HH)});
+  const fy=HH-60;
+  for(let x=10,i=0;x<HW;x+=120,i++){const h=110+(i*37)%90;hg.fillStyle='#1d2352';hg.beginPath();hg.roundRect(x,fy-h,90,h,8);hg.fill();
+    for(let k=0;k<h/22-1;k++){hg.fillStyle=Math.sin(t/400+i+k)>0?'#5ad1e6':'#3a4280';hg.fillRect(x+66,fy-h+14+k*22,10,5);hg.fillStyle='#2c3470';hg.fillRect(x+10,fy-h+12+k*22,48,9)}}
+  hg.fillStyle='#20264d';hg.fillRect(0,fy,HW,60);
+  HR.forEach((r,i)=>{r.x+=r.sp*dt;if(r.x>HW+40)r.x=-40;if(r.x<-40)r.x=HW+40;
+    hg.setTransform(r.z,0,0,r.z,0,0);drawBot(hg,r.x/r.z,(fy+16)/r.z,t+i*300,r.sp>0?1:-1,r.o);hg.setTransform(1,0,0,1,0,0)});
+}
+function showHome(){$('#hp').textContent=started?'LANJUT':'MAIN';$('#hi').hidden=true;$('#home').hidden=false}
+function homePlay(){$('#home').hidden=true;if(!started)startChase()}
+/* ---------- adegan dikejar monster kode ---------- */
+const cc=$('#cc'),cg=cc.getContext('2d');let CW=0,CH=0,ph=0,CT=0,cl=0,sc=0,spd=300,off=0;
+function csz(){CW=cc.width=innerWidth;CH=cc.height=innerHeight}
+addEventListener('resize',csz);csz();
+const MT=['{ }','404','NULL','bug','</>','0x0','&&','err'],MC=['#ff6b8a','#b69cff','#ff8a5a','#7fe3a1','#ffcf5a'];
+const MS=Array.from({length:18},(_,i)=>({d:50+(i%9)*48+Math.random()*25,dy:(Math.floor(i/9)-.5)*70+(Math.random()-.5)*30,p:Math.random()*6,t:MT[i%8],c:MC[i%5],s:.85+Math.random()*.5}));
+function mon(x,y,m,t){
+  const k=26*m.s;cg.save();cg.translate(x,y+Math.sin(t/120+m.p)*4);
+  cg.fillStyle=m.c;cg.beginPath();cg.arc(0,0,k,0,7);cg.fill();
+  [-1,1].forEach(s=>{cg.fillStyle='#fff';cg.beginPath();cg.arc(s*k*.4,-k*.2,k*.28,0,7);cg.fill();cg.fillStyle='#20264d';cg.beginPath();cg.arc(s*k*.4+k*.08,-k*.2,k*.12,0,7);cg.fill();
+    cg.strokeStyle='#20264d';cg.lineWidth=3;cg.beginPath();cg.moveTo(s*k*.75,-k*.7);cg.lineTo(s*k*.1,-k*.42);cg.stroke()});
+  cg.fillStyle='#2a1030';cg.fillRect(-k*.5,k*.1,k,k*.32);cg.fillStyle='#fff';
+  for(let i=0;i<4;i++){cg.beginPath();cg.moveTo(-k*.5+i*k*.25,k*.1);cg.lineTo(-k*.375+i*k*.25,k*.28);cg.lineTo(-k*.25+i*k*.25,k*.1);cg.fill()}
+  cg.fillStyle='#20264d';cg.font='700 '+Math.round(k*.4)+'px monospace';cg.textAlign='center';cg.fillText(m.t,0,k*.82);cg.restore();
+}
+function chaseLoop(t){
+  requestAnimationFrame(chaseLoop);
+  const dt=Math.min(.05,(t-cl)/1000);cl=t;if($('#chase').hidden)return;
+  CT+=dt;if(ph===0&&CT>5.5)chaseEnd();
+  if(ph){spd=Math.max(0,spd-dt*400);off+=dt*160}
+  sc+=spd*dt;
+  const fy=CH*.72,gr=cg.createLinearGradient(0,0,0,CH);gr.addColorStop(0,'#141833');gr.addColorStop(1,'#2c3470');
+  cg.fillStyle=gr;cg.fillRect(0,0,CW,CH);
+  const T=CW+120;
+  for(let i=0;i<Math.ceil(T/120)+1;i++){const x=(((i*120-sc)%T)+T)%T-90,h=100+(i*37)%80;cg.fillStyle='#1d2352';cg.beginPath();cg.roundRect(x,fy-h,80,h,8);cg.fill();
+    for(let k=0;k<h/22-1;k++){cg.fillStyle=Math.sin(t/300+i+k)>0?'#5ad1e6':'#3a4280';cg.fillRect(x+58,fy-h+14+k*22,10,5)}}
+  cg.fillStyle='#20264d';cg.fillRect(0,fy,CW,CH-fy);
+  cg.strokeStyle='rgba(90,209,230,.3)';cg.lineWidth=2;
+  for(let i=0;i<8;i++){const x=(((i*140-sc*1.4)%(CW+140))+CW+140)%(CW+140);cg.beginPath();cg.moveTo(x,fy+20);cg.lineTo(x-50,fy+20);cg.stroke()}
+  const rx=CW*.68,z=1.7;
+  cg.setTransform(z,0,0,z,0,0);drawBot(cg,rx/z,fy/z-18,t*(ph?1:2.6),1,O);cg.setTransform(1,0,0,1,0,0);
+  const sk=Math.min(1,CW/800);
+  MS.forEach(m=>mon(rx-70-m.d*sk-off,fy-26+m.dy*.7,m,t));
+}
+function startChase(){ph=0;CT=0;spd=300;off=0;$('#capTxt').hidden=false;$('#sk').hidden=false;$('#nmp').hidden=true;$('#chase').hidden=false}
+function chaseEnd(){if(ph)return;ph=1;$('#capTxt').hidden=true;$('#sk').hidden=true;$('#nmp').hidden=false;$('#pnm').focus()}
+function chaseDone(){P=$('#pnm').value.trim()||'Pemain';$('#chase').hidden=true;openWd();$('#st').textContent='Mulai misi'}
+requestAnimationFrame(chaseLoop);
+function homeWd(){$('#home').hidden=true;openWd();$('#st').textContent=started?'Simpan penampilan':'Mulai misi'}
+function homeInfo(k){
+  const h=$('#hi');h.hidden=false;h.onclick=e=>{if(e.target===h)h.hidden=true};
+  h.innerHTML='<div class="hk">'+(k==='how'
+   ?'<b>Cara bermain</b><p>Gerakkan robot dengan panah atau WASD, atau ketuk lantai. Ketuk stasiun bertanda seru, atau tekan E di dekatnya, untuk memulai misi.</p><p>Selesaikan 5 misi: Load Balancer, Multicore, GPU/TPU, Cache Koheren, lalu lonjakan 100 prompt/dtk. Kelola koinmu dengan hemat.</p>'
+   :'<b>Tentang proyek</b><p>Simulasi AI generatif berbasis cloud: menganalisis arsitektur kluster server berkinerja tinggi (multicore, klaster GPU/TPU, dan koherensi cache antar-prosesor) dalam melayani prompt pengguna secara masif.</p><p><b>Kaitan materi:</b> Pertemuan 15, Sistem Multiprocessor dan Koherensi Cache (inti Misi 4), ditambah analisis kinerja multicore (Misi 2, hukum Amdahl), karakteristik SIMD/MIMD pada GPU/TPU (Misi 3), dan distribusi beban sebagai pengantar sistem terdistribusi (Misi 1 dan 5).</p><p><b>CPMK 1:</b> Analisis Kinerja Perangkat Keras. Dashboard menampilkan Speedup Factor, Rasio Operasi Koheren (bukan Cache Hit Ratio), dan Estimasi Throughput.</p><p><b>Batasan simulasi:</b> seluruh angka kapasitas dan waktu merupakan parameter ilustratif, bukan hasil benchmark server cloud sungguhan.</p><p><b>CPL:</b> Penguasaan Sistem Terdistribusi.</p><p><b>SDG 9</b> (Industri, Inovasi, dan Infrastruktur): tingkat layanan klaster di Dashboard menunjukkan seberapa andal infrastruktur cloud menopang pengguna.</p>')
+   +'<button onclick="$(\'#hi\').hidden=true">Kembali ke beranda</button></div>';
+}
+requestAnimationFrame(homeLoop);
+
+/* ===== STAGE INTERAKTIF: gerak, bawa request, CPU asli, efek antar-misi ===== */
+const SGC=$('#sc'),sx=SGC.getContext('2d'),SW=720,SH=440,STG={};let SG=null;const sk={};
+const sgT=(x,y,t,c)=>SG.fl.push({x,y,t,c,l:1.4});
+const sgP=h=>{$('#sp').innerHTML=h};
+const newRb=()=>({x:360,y:330,tx:null,ty:null,face:1,carry:null,want:null,wi:null,wk:0,mv:0});
+function sgOpen(k){closeM();SG={k,ph:'intro',t:0,fl:[],sh:0,rb:newRb()};STG[k].init();$('#sg').hidden=false;sgP(STG[k].intro())}
+function sgStart(){const k=SG.k;SG={k,ph:'run',t:0,fl:[],sh:0,rb:newRb()};STG[k].init();sgP('<p class="msg">'+STG[k].help+'</p><div class="row"><button class="alt" onclick="sgQuit()">Keluar</button></div>')}
+function sgQuit(){SG=null;$('#sg').hidden=true}
+function sgEnd(ok,h){SG.ph='end';sgP(h+'<div class="row">'+(ok?'':'<button onclick="sgStart()">Ulangi</button>')+'<button class="'+(ok?'':'alt')+'" onclick="sgQuit()">'+(ok?'Lanjut':'Keluar')+'</button></div>')}
+addEventListener('keydown',e=>{if(!SG)return;const k=e.key.toLowerCase();sk[k]=1;if(k==='escape')sgQuit();else if(k==='e'&&SG.ph==='run')STG[SG.k].act();if(k.startsWith('arrow')||k===' ')e.preventDefault()});
+addEventListener('keyup',e=>{sk[e.key.toLowerCase()]=0});
+SGC.addEventListener('click',e=>{if(!SG||SG.ph!=='run')return;const r=SGC.getBoundingClientRect();STG[SG.k].click((e.clientX-r.left)*SW/r.width,(e.clientY-r.top)*SH/r.height)});
+function sgMove(dt,sp){const r=SG.rb;
+  const dx=(sk.arrowright||sk.d?1:0)-(sk.arrowleft||sk.a?1:0),dy=(sk.arrowdown||sk.s?1:0)-(sk.arrowup||sk.w?1:0);
+  if(dx||dy){r.tx=null;r.want=null;const l=Math.hypot(dx,dy);r.x+=dx/l*sp*dt;r.y+=dy/l*sp*dt;r.face=dx||r.face;r.mv=1}
+  else if(r.tx!=null){const ex=r.tx-r.x,ey=r.ty-r.y,d=Math.hypot(ex,ey),stop=r.want?48:3;
+    if(d>stop){r.x+=ex/d*sp*dt;r.y+=ey/d*sp*dt;r.face=ex>0?1:-1;r.mv=1}
+    else{r.mv=0;const w=r.want;r.want=null;r.tx=null;if(w)STG[SG.k].go(w)}}
+  else r.mv=0;
+  r.x=Math.max(30,Math.min(SW-30,r.x));r.y=Math.max(70,Math.min(SH-30,r.y))}
+function chip(c,x,y,s,lab,sub,tint,pr){
+  c.save();c.translate(x,y);const h=s/2;
+  c.fillStyle='#ffcf5a';for(let i=0;i<8;i++){const p=-h+8+i*(s-16)/7;c.fillRect(p-2,-h-6,4,7);c.fillRect(p-2,h-1,4,7);c.fillRect(-h-6,p-2,7,4);c.fillRect(h-1,p-2,7,4)}
+  c.fillStyle='#1a2050';c.beginPath();c.roundRect(-h,-h,s,s,8);c.fill();c.strokeStyle='#3a4280';c.lineWidth=2;c.stroke();
+  const gr=c.createLinearGradient(-h,-h,h,h);gr.addColorStop(0,'#eef1ff');gr.addColorStop(1,'#a9b0e0');
+  c.fillStyle=gr;c.beginPath();c.roundRect(-h+10,-h+10,s-20,s-20,5);c.fill();
+  if(tint){c.fillStyle=tint;c.beginPath();c.roundRect(-h+10,-h+10,s-20,s-20,5);c.fill()}
+  c.fillStyle='#ffcf5a';c.beginPath();c.moveTo(-h+2,-h+2);c.lineTo(-h+14,-h+2);c.lineTo(-h+2,-h+14);c.fill();
+  c.fillStyle='#20264d';c.textAlign='center';c.font='700 13px monospace';c.fillText(lab,0,-2);c.font='700 10px monospace';c.fillText(sub,0,13);
+  if(pr>0){c.strokeStyle='#ffcf5a';c.lineWidth=4;c.beginPath();c.arc(0,0,h+14,-1.57,-1.57+6.283*pr);c.stroke()}
+  c.restore()}
+/* ---- Misi 1: Load Balancer (gerak + bawa prompt ke CPU) ---- */
+const LBN=14,LCAP=[2,3,4],slY=i=>80+i*52;
+STG.lb={
+ help:'Gerak: WASD/panah atau ketuk lantai. Prompt bergerak di ban berjalan: ambil sebelum lewat ujung bawah. Ketuk prompt untuk mengambil, lalu ketuk CPU untuk menaruh (atau tekan E di dekatnya). Beban berat membuat Nimbus lebih lambat. Jangan biarkan prompt timeout atau CPU overheat.',
+ intro(){return '<h2 style="margin:0 0 6px">Load Balancer: antrean prompt</h2><p>'+LBN+' prompt datang bergantian dengan beban berbeda. Bawa tiap prompt ke salah satu dari 3 CPU (kapasitas 2, 3, dan 4 unit/dtk). CPU yang menumpuk beban akan overheat dan melambat. Maksimal 3 prompt boleh gagal.</p><p class="msg warn">Hasilnya memengaruhi misi Cache: pembagian beban yang buruk membuat jendela waktu di sana lebih sempit.</p><div class="row"><button onclick="sgStart()">Mulai</button><button class="alt" onclick="sgQuit()">Keluar</button></div>'},
+ init(){const s=SG;s.cp=LCAP.map((c,i)=>({c,x:380,y:105+i*115,q:[],cur:0,th:0,heat:0}));s.wt=[];s.nx=0;s.sp=1;s.miss=0;s.oh=0;s.wsum=0;s.snt=0;s.id=0},
+ spd(){const c=SG.rb.carry;return 230-(c?c.w*8:0)},
+ upd(dt){const s=SG;s.t+=dt;s.sp-=dt;
+  if(s.nx<LBN&&s.sp<=0){if(s.wt.some(p=>p.y<110)){s.sp=.3;return}s.nx++;s.sp=Math.max(2.5,3.8-s.nx*.1);s.wt.push({id:++s.id,w:2+Math.floor(Math.random()*8),y:76,age:0})}
+  s.wt=s.wt.filter(p=>{p.age+=dt;p.y+=dt*(26+s.nx*1.5);if(p.y>412){s.miss++;sgT(76,400,'LEWAT! GAGAL','#ff8a8a');return false}return true});
+  s.cp.forEach(k=>{const L=k.q.reduce((a,b)=>a+b,0)+k.cur;
+   k.heat=Math.max(0,Math.min(1,k.heat+(L>k.c*7?.35:-.25)*dt));
+   if(k.heat>=1&&k.th<=0){k.th=4;k.heat=.6;s.oh++;sgT(k.x,k.y-70,'OVERHEAT','#ff8a8a')}
+   if(k.th>0)k.th-=dt;
+   if(k.cur<=0&&k.q.length)k.cur=k.q.shift();
+   if(k.cur>0){k.cur-=k.c*(k.th>0?.4:1)*dt;if(k.cur<=0)k.cur=0}});
+  if(s.nx>=LBN&&!s.wt.length&&!s.rb.carry&&s.cp.every(k=>!k.q.length&&k.cur<=0))STG.lb.end()},
+ pick(p){const s=SG;if(s.rb.carry||!s.wt.includes(p))return;s.wt=s.wt.filter(q=>q!==p);s.rb.carry=p;s.rb.ar=.45},
+ drop(i){const s=SG,k=s.cp[i],p=s.rb.carry;if(!p)return;if(k.q.length>=4){sgT(k.x,k.y-70,'ANTREAN CPU PENUH','#ff8a8a');return}k.q.push(p.w);s.rb.carry=null;s.rb.ar=.45;s.wsum+=p.age;s.snt++},
+ go(w){if(w.t==='pk')STG.lb.pick(w.p);else STG[SG.k].drop(w.i)},
+ act(){const s=SG,rb=s.rb;
+  if(rb.carry){let b=-1,bd=130;s.cp.forEach((k,i)=>{const d=Math.hypot(rb.x-k.x,rb.y-k.y);if(d<bd){bd=d;b=i}});if(b>=0)STG[SG.k].drop(b)}
+  else{let b=null,bd=120;s.wt.forEach(p=>{const d=Math.hypot(rb.x-76,rb.y-p.y);if(d<bd){bd=d;b=p}});if(b)STG.lb.pick(b)}},
+ click(x,y){const s=SG,rb=s.rb;
+  if(!rb.carry){const p=s.wt.find(p=>Math.abs(x-76)<44&&Math.abs(y-p.y)<26);if(p){rb.tx=126;rb.ty=p.y;rb.want={t:'pk',p};return}}
+  else{const i=s.cp.findIndex(k=>Math.abs(x-k.x)<60&&Math.abs(y-k.y)<60);if(i>=0){rb.tx=s.cp[i].x-70;rb.ty=s.cp[i].y;rb.want={t:'cp',i};return}}
+  rb.tx=x;rb.ty=y;rb.want=null},
+ drw(c,t){const s=SG;
+  c.fillStyle='#161b3d';c.fillRect(20,56,112,370);
+  c.fillStyle='rgba(90,209,230,.25)';for(let i=0;i<8;i++)c.fillRect(24,60+((i*48+t/20)%362),104,3);
+  c.fillStyle='#a9b0e0';c.font='700 11px sans-serif';c.textAlign='center';c.fillText('ANTREAN PROMPT',76,50);
+  s.wt.forEach(p=>{const y=p.y,col=p.w<=4?'#7fe3a1':p.w<=7?'#ffcf5a':'#ff9bb3';
+   c.fillStyle=col;c.beginPath();c.roundRect(36,y-20,80,40,8);c.fill();
+   c.fillStyle='#20264d';c.font='700 15px monospace';c.textAlign='center';c.fillText('Beban '+p.w,76,y+2);
+   c.fillRect(42,y+9,68,5);c.fillStyle=p.y>330?'#e0566e':'#fff';c.fillRect(42,y+9,68*Math.max(0,1-(p.y-76)/336),5)});
+  s.cp.forEach((k,i)=>{const L=k.q.reduce((a,b)=>a+b,0)+Math.max(0,k.cur);
+   chip(c,k.x,k.y,92,k.n||'CPU '+(i+1),k.c+' unit/dtk',k.heat>0?'rgba(255,90,90,'+(k.heat*.6)+')':null,0);
+   c.textAlign='left';c.fillStyle=k.th>0?'#ff8a8a':'#a9b0e0';c.font='700 11px sans-serif';c.fillText(k.th>0?'THROTTLE (lambat)':'Antrean '+k.q.length+'/4',k.x+60,k.y-30);
+   k.q.forEach((w,j)=>{c.fillStyle='#4a548f';c.beginPath();c.roundRect(k.x+60+j*34,k.y-20,30,26,6);c.fill();c.fillStyle='#fff';c.textAlign='center';c.font='700 13px monospace';c.fillText(w,k.x+75+j*34,k.y-3)});
+   c.fillStyle='#141833';c.fillRect(k.x+60,k.y+16,140,10);c.fillStyle=k.heat>.6?'#ff8a8a':'#5ad1e6';c.fillRect(k.x+60,k.y+16,140*Math.min(1,L/(k.c*7)),10);
+   c.fillStyle='#a9b0e0';c.textAlign='left';c.font='11px sans-serif';c.fillText('Beban '+Math.round(L)+' / '+k.c*7,k.x+60,k.y+42)});
+  c.fillStyle='#eef1ff';c.textAlign='left';c.font='700 13px sans-serif';c.fillText('Datang '+s.nx+'/'+(s.N||LBN)+'   Gagal '+s.miss+'/'+(s.mx||3)+'   Overheat '+s.oh,150,24)},
+ end(){const s=SG,sc=Math.max(0,100-s.miss*14-s.oh*12-Math.round(Math.max(0,(s.snt?s.wsum/s.snt:0)-5)*4)),ok=s.miss<=3&&sc>=40;
+  let h='<h2 style="margin:0 0 6px">'+(ok?'Beban terbagi!':'Antrean kewalahan')+'</h2><p>Skor <b>'+sc+'</b>. Prompt gagal: '+s.miss+', overheat: '+s.oh+'.</p>';
+  if(ok){S.lbq=sc/100;rp('lb',{sc,miss:s.miss,oh:s.oh});if(S.m===0){S.m=1;S.coins+=40+Math.round(sc*.4);hud();say('Mantap! Skor load balancing '+sc+'. Pembagian beban yang rapi bikin CPU tetap dingin dan itu terasa di misi Cache nanti. Berikutnya ke Rak Multicore.')}
+   h+='<p class="good">Skor ini disimpan: '+(sc>=70?'jendela waktu misi Cache tetap longgar.':'jendela waktu misi Cache jadi lebih sempit.')+'</p>'}
+  else h+='<p class="warn">Bagi prompt lebih cepat dan sesuaikan dengan kapasitas CPU. Beban berat ke CPU 3.</p>';
+  sgEnd(ok,h)}
+};
+/* ---- Misi 4: Cache Koheren (tugas ala Among Us: lari ke core, tahan, selesaikan sebelum waktu habis) ---- */
+const CN=18,SCL={M:'#ff8a8a',E:'#5ad1e6',S:'#7fe3a1',I:'#6b73a8'};
+const cdv=()=>SG.nx<=3?12:Math.max(3.4,7+(S.lbq??.7)*1.5-SG.nx*.26);
+const cOth=c=>[0,1,2].filter(i=>i!==c);
+const cSat=e=>{const s=SG,o=cOth(e.c);return e.k==='w'?o.every(i=>s.st[i]==='I'):!o.some(i=>s.st[i]==='M')};
+function cCm(e){const s=SG,o=cOth(e.c),k=s.cr[e.c];let bad=false;e.done=true;
+  if(e.k==='w'){if(o.some(i=>s.st[i]!=='I')){bad=true;o.forEach(i=>s.st[i]='I')}s.st[e.c]='M'}
+  else{const m=o.find(i=>s.st[i]==='M');if(m!==undefined){bad=true;s.st[m]='S'}const v=o.some(i=>s.st[i]!=='I');if(v)o.forEach(i=>{if(s.st[i]!=='I')s.st[i]='S'});s.st[e.c]=v?'S':'E'}
+  if(bad){s.stale++;sgT(k.x,k.y-75,'DATA BASI!','#ff8a8a')}else sgT(k.x,k.y-75,'Aman ✓','#7fe3a1')}
+function cCk(){for(const e of SG.ev.slice())if(!e.done&&cSat(e))cCm(e);SG.ev=SG.ev.filter(e=>!e.done)}
+function cWk(i){const s=SG,k=s.cr[i];let d=0;
+  for(const e of s.ev){if(e.done)continue;
+   if(e.k==='w'&&i!==e.c&&s.st[i]!=='I'){d=s.st[i]==='M'?2:1;s.st[i]='I';break}
+   if(e.k==='r'&&i!==e.c&&s.st[i]==='M'){d=3;s.st[i]='S';break}}
+  if(!d){sgT(k.x,k.y-75,'Tidak perlu di sini','#a9b0e0');return}
+  if(d<3)S.cinv=(S.cinv||0)+1;if(d>1)S.cwb=(S.cwb||0)+1;sgT(k.x,k.y-75,d===1?'INVALID':d===2?'WRITE-BACK + INVALID':'WRITE-BACK → S','#5ad1e6');cCk()}
+function cSp(){const s=SG,c=Math.floor(Math.random()*3),k=Math.random()<.55?'w':'r',o=cOth(c);
+  if(s.ev.some(e=>!e.done&&e.c===c))return;
+  if(k==='w'){if(o.every(i=>s.st[i]==='I')){s.st[c]='M';return}}
+  else{if(!o.some(i=>s.st[i]==='M')){if(s.st[c]==='I'){const v=o.some(i=>s.st[i]!=='I');if(v)o.forEach(i=>{if(s.st[i]!=='I')s.st[i]='S'});s.st[c]=v?'S':'E'}return}}
+  const t=cdv();s.ev.push({c,k,t,T:t,done:false})}
+STG.cache={
+ help:'Gerak: WASD/panah atau ketuk lantai. Ketuk core (atau tekan E di dekatnya) untuk bekerja 0,6 detik. Core TULIS: semua salinan di core lain harus Invalid. Core BACA: core berstatus M harus write-back dulu. Selesaikan sebelum cincin emas habis.',
+ intro(){return '<h2 style="margin:0 0 6px">Cache Koheren: tim penjaga data</h2><p>Tiga core menyimpan salinan data X. Huruf di bawah core adalah statusnya: <b>M</b> diubah sendiri, <b>E</b> eksklusif, <b>S</b> dibagi, <b>I</b> tidak berlaku.</p><p>1) Tugas muncul di atas layar, misalnya "Core 3 akan MENULIS".<br>2) Core bertanda emas = core yang harus kamu rapikan. Berlari ke sana, tahan E atau ketuk core 0,6 detik.<br>3) MENULIS: semua salinan lain jadi I. MEMBACA: core berstatus M harus write-back dulu.<br>4) Terlambat = <b>data basi</b>. Maksimal 2. Latihan pertama berjalan pelan.</p><p class="msg warn">Di perangkat keras asli, bus snooping melakukan invalidasi ini otomatis. Di sini kamu memerankannya agar terlihat apa yang terjadi bila koherensi tidak dijaga. Sisa waktu bergantung pada skor Load Balancer'+(S.lbq!=null?' ('+Math.round(S.lbq*100)+')':'')+'. Data basi akan mengurangi kapasitas klaster di Gerbang Pengguna.</p><div class="row"><button onclick="sgStart()">Mulai</button><button class="alt" onclick="sgQuit()">Keluar</button></div>'},
+ init(){const s=SG;s.cr=[130,360,590].map(x=>({x,y:140}));s.st=['S','S','I'];s.ev=[{c:2,k:'w',t:20,T:20,done:false}];s.nx=0;s.sp=7;s.stale=0;S.cinv=0;S.cwb=0},
+ spd(){return 230},
+ upd(dt){const s=SG,rb=s.rb;s.t+=dt;s.sp-=dt;
+  if(s.nx<CN&&s.sp<=0){s.nx++;s.sp=Math.max(1.1,2.2-s.nx*.06);cSp()}
+  s.ev.forEach(e=>{if(!e.done)e.t-=dt});
+  s.ev.filter(e=>!e.done&&e.t<=0).forEach(e=>cCm(e));s.ev=s.ev.filter(e=>!e.done);
+  if(rb.wi!=null){const k=s.cr[rb.wi];if(rb.mv||Math.hypot(rb.x-k.x,rb.y-k.y)>150)rb.wi=null;else{rb.wk+=dt/.6;if(rb.wk>=1){const i=rb.wi;rb.wi=null;rb.wk=0;cWk(i)}}}
+  if(s.nx>=CN&&!s.ev.length)STG.cache.end()},
+ go(w){SG.rb.wi=w.i;SG.rb.wk=0},
+ act(){const s=SG,rb=s.rb;let b=-1,bd=150;s.cr.forEach((k,i)=>{const d=Math.hypot(rb.x-k.x,rb.y-k.y);if(d<bd){bd=d;b=i}});if(b>=0){rb.wi=b;rb.wk=0}},
+ click(x,y){const s=SG,rb=s.rb,i=s.cr.findIndex(k=>Math.abs(x-k.x)<62&&Math.abs(y-k.y)<62);
+  if(i>=0){rb.tx=s.cr[i].x;rb.ty=s.cr[i].y+95;rb.want={t:'wk',i};rb.wi=null;return}
+  rb.tx=x;rb.ty=y;rb.want=null;rb.wi=null},
+ drw(c,t){const s=SG;
+  c.strokeStyle='#3a4280';c.lineWidth=6;c.beginPath();s.cr.forEach(k=>{c.moveTo(k.x,k.y+100);c.lineTo(k.x,340)});c.moveTo(130,340);c.lineTo(590,340);c.moveTo(360,340);c.lineTo(360,362);c.stroke();
+  c.fillStyle='#2c3470';c.beginPath();c.roundRect(270,362,180,48,10);c.fill();
+  c.fillStyle='#eef1ff';c.font='700 12px sans-serif';c.textAlign='center';c.fillText('MEMORI BERSAMA',360,382);c.fillStyle='#a9b0e0';c.font='11px monospace';c.fillText('data X',360,400);c.fillText('BUS (snooping)',450,333);
+  s.cr.forEach((k,i)=>{const e=s.ev.find(e=>!e.done&&e.c===i),hot=s.ev.some(e=>!e.done&&((e.k==='w'&&i!==e.c&&s.st[i]!=='I')||(e.k==='r'&&i!==e.c&&s.st[i]==='M')));
+   chip(c,k.x,k.y,100,'CORE '+(i+1),e?(e.k==='w'?'✎ TULIS X':'◉ BACA X'):'cache X',hot?'rgba(255,207,90,.6)':null,e?Math.max(0,e.t/e.T):0);
+   c.fillStyle='#141833';c.beginPath();c.roundRect(k.x-34,k.y+58,68,44,8);c.fill();c.strokeStyle=SCL[s.st[i]];c.lineWidth=3;c.stroke();
+   c.fillStyle=SCL[s.st[i]];c.font='800 30px monospace';c.textAlign='center';c.fillText(s.st[i],k.x,k.y+91);
+   if(s.rb.wi===i){c.strokeStyle='#7fe3a1';c.lineWidth=5;c.beginPath();c.arc(k.x,k.y,74,-1.57,-1.57+6.283*s.rb.wk);c.stroke()}});
+  c.fillStyle='#eef1ff';c.textAlign='left';c.font='700 13px sans-serif';c.fillText('Operasi '+s.nx+'/'+CN+'   Data basi '+s.stale+'/2',16,22);
+  s.ev.filter(e=>!e.done).forEach((e,j)=>{c.fillStyle='#ffcf5a';c.fillText(e.k==='w'?'Core '+(e.c+1)+' akan MENULIS X: invalidasi salinan di core lain!':'Core '+(e.c+1)+' akan MEMBACA X: core berstatus M harus write-back!',16,42+j*18)});
+  if(s.ev.some(e=>e.T===20)){c.fillStyle='#7fe3a1';c.font='700 13px sans-serif';c.textAlign='left';c.fillText('LATIHAN: Core 3 mau menulis. Ke Core 1 lalu Core 2 (kotak emas), tahan E / ketuk 0,6 dtk sampai status jadi I.',16,300)}
+  c.fillStyle='#a9b0e0';c.font='11px sans-serif';c.fillText('M Modified · E Exclusive · S Shared · I Invalid',16,432)},
+ end(){const s=SG,ok=s.stale<=2,pen=Math.max(KAP.penMin,1-KAP.penStep*s.stale);
+  let h='<h2 style="margin:0 0 6px">'+(ok?'Koherensi terjaga':'Terlalu banyak data basi')+'</h2><p>Data basi: <b>'+s.stale+'</b> dari 18 operasi.</p>';
+  if(ok){S.pen=pen;rp('ca',{stale:s.stale});const first=S.m===3;if(first){S.m=4;S.coins+=60}hud();
+   h+='<p class="good">'+(s.stale?'Dalam model ini, kapasitas klaster turun '+Math.round((1-pen)*100)+'% karena data basi. Tambah GPU/TPU jika perlu.':'Tanpa data basi, kapasitas model klaster utuh.')+'</p><p class="help">Penalti 7% per operasi data basi (minimum kapasitas 60%) adalah asumsi simulasi untuk memperlihatkan dampak gangguan koherensi, bukan konstanta perangkat keras nyata.</p>';
+   if(first)say('Koherensi terjaga dengan '+s.stale+' data basi. '+(s.stale?'Kapasitas klaster turun '+Math.round((1-pen)*100)+'%, tambah GPU/TPU kalau perlu. ':'')+'Tinggal ujian terakhir di Gerbang Pengguna: kapasitas harus mencapai 100 prompt/dtk.')}
+  else h+='<p class="warn">Salinan lama dibaca terlalu sering. Rapikan core lain sebelum cincin emas habis.</p>';h+=cacheLesson(s,ok);
+  sgEnd(ok,h)}
+};
+
+/* ---- Misi 5: Gerbang Pengguna (3 CPU lalu GPU, pemain yang mengarahkan) ---- */
+const OUN=16;
+STG.out={...STG.lb,
+ help:'Ambil prompt dari ban berjalan, bawa ke salah satu CPU. Prompt PINK (beban 8-9) diproses CPU sebentar lalu muncul tanda PERLU GPU: ketuk CPU itu untuk mengambilnya, lalu bawa ke GPU. Prompt biasa selesai di CPU.',
+ intro(){const c=cap(),ok=c>=100&&S.gpu>=1;return '<h2 style="margin:0 0 6px">Gerbang Pengguna: lonjakan</h2><p>Lonjakan target <b>100 prompt/dtk</b> menuju klastermu. Setiap prompt di layar mewakili satu batch simulasi (16 batch untuk merepresentasikan beban sekitar 100 prompt/dtk). Kapasitas model klaster: <b class="'+(ok?'good':'warn')+'">'+c+'</b> prompt/dtk. '+MODEL_NOTE+'</p>'+(ok?'<p>1) Ambil prompt dari ban berjalan dan bawa ke salah satu dari 3 CPU.<br>2) Prompt PINK (beban 8-9) butuh GPU: setelah CPU selesai, tanda <b>PERLU GPU</b> muncul. Ambil dari CPU itu dan bawa ke GPU.<br>3) Maksimal 2 prompt boleh gagal. Data basi dari misi Cache bisa membuat prompt kembali ke antrean.</p>':'<p class="warn">Syarat belum terpenuhi: kapasitas kurang '+Math.max(0,100-c)+' prompt/dtk dan wajib memiliki minimal 1 GPU untuk beban pink. Kembali ke Klaster GPU/TPU.</p>')+'<div class="row">'+(ok?'<button onclick="sgStart()">Mulai lonjakan</button>':'')+'<button class="alt" onclick="sgQuit()">Keluar</button></div>'},
+ init(){const s=SG;s.N=OUN;s.mx=2;s.cp=[105,220,335].map((y,i)=>({n:'CPU '+(i+1),c:3,x:270,y,q:[],cur:0,cw:0,th:0,heat:0,tray:null}));s.gp={x:610,y:220,q:[],cur:0,a:0};s.wt=[];s.nx=0;s.sp=1;s.miss=0;s.oh=0;s.wsum=0;s.snt=0;s.id=0},
+ upd(dt){const s=SG,g=s.gp;s.t+=dt;s.sp-=dt;
+  if(s.nx<OUN&&s.sp<=0){if(s.wt.some(p=>p.y<110))s.sp=.3;else{s.nx++;s.sp=Math.max(2.6,4-s.nx*.1);s.wt.push({id:++s.id,w:Math.random()<.4?8+Math.floor(Math.random()*2):2+Math.floor(Math.random()*6),y:76,age:0})}}
+  s.wt=s.wt.filter(p=>{p.age+=dt;p.y+=dt*(24+s.nx*1.4);if(p.y>412){s.miss++;sgT(76,400,'LEWAT! GAGAL','#ff8a8a');return false}return true});
+  const again=w=>{if(s.wt.some(p=>p.y<110)){s.miss++;sgT(76,100,'ANTREAN PENUH','#ff8a8a')}else s.wt.push({id:++s.id,w,y:76,age:0})},stale=()=>Math.random()<(1-(S.pen||1))*.5;
+  s.cp.forEach(k=>{const L=k.q.reduce((a,b)=>a+b,0)+k.cur;
+   k.heat=Math.max(0,Math.min(1,k.heat+(L>k.c*7?.35:-.25)*dt));
+   if(k.heat>=1&&k.th<=0){k.th=4;k.heat=.6;s.oh++;sgT(k.x,k.y-70,'OVERHEAT','#ff8a8a')}
+   if(k.th>0)k.th-=dt;
+   if(k.tray){k.tray.ta+=dt;if(k.tray.ta>9){s.miss++;sgT(k.x,k.y-70,'GPU TERLAMBAT','#ff8a8a');k.tray=null}}
+   if(k.cur<=0&&k.q.length&&!k.tray){k.cw=k.q.shift();k.cur=k.cw>=8?3:k.cw}
+   if(k.cur>0){k.cur-=k.c*(k.th>0?.4:1)*dt;if(k.cur<=0){k.cur=0;if(k.cw>=8){k.tray={w:k.cw,fc:1,age:0,ta:0};sgT(k.x,k.y-70,'PERLU GPU','#ff9bb3')}else if(stale()){sgT(k.x,k.y-70,'DATA BASI: ULANG','#ffcf5a');again(k.cw)}}}});
+  g.a+=dt*(g.cur>0?18:2);
+  if(g.cur<=0&&g.q.length)g.cur=g.q.shift()*2;
+  if(g.cur>0){g.cur-=9*dt;if(g.cur<=0){g.cur=0;sgT(g.x,g.y-95,'Selesai ✓','#7fe3a1');if(stale()){sgT(g.x,g.y-110,'DATA BASI: ULANG','#ffcf5a');again(8)}}}
+  if(s.nx>=OUN&&!s.wt.length&&!s.rb.carry&&!g.q.length&&g.cur<=0&&s.cp.every(k=>!k.q.length&&k.cur<=0&&!k.tray))STG.out.end()},
+ drop(i){const s=SG,p=s.rb.carry;if(!p)return;
+  if(i===3){const g=s.gp;if(!p.fc){sgT(g.x,g.y-95,'Lewat CPU dulu!','#ffcf5a');return}if(g.q.length>=3){sgT(g.x,g.y-95,'GPU PENUH','#ff8a8a');return}g.q.push(p.w);s.rb.carry=null;s.rb.ar=.45;return}
+  const k=s.cp[i];if(p.fc){sgT(k.x,k.y-70,'Bawa ke GPU','#ffcf5a');return}
+  if(k.q.length>=4){sgT(k.x,k.y-70,'ANTREAN CPU PENUH','#ff8a8a');return}
+  k.q.push(p.w);s.rb.carry=null;s.rb.ar=.45;s.wsum+=p.age;s.snt++},
+ tk(i){const s=SG,k=s.cp[i];if(s.rb.carry||!k.tray)return;s.rb.carry=k.tray;k.tray=null;s.rb.ar=.45},
+ go(w){const o=STG.out;if(w.t==='pk')STG.lb.pick(w.p);else if(w.t==='cp')o.drop(w.i);else if(w.t==='tr')o.tk(w.i);else o.drop(3)},
+ act(){const s=SG,rb=s.rb,o=STG.out;
+  if(rb.carry){let b=-1,bd=130;s.cp.forEach((k,i)=>{const d=Math.hypot(rb.x-k.x,rb.y-k.y);if(d<bd){bd=d;b=i}});if(Math.hypot(rb.x-s.gp.x,rb.y-s.gp.y)<150)b=3;if(b>=0)o.drop(b)}
+  else{const i=s.cp.findIndex(k=>k.tray&&Math.hypot(rb.x-k.x,rb.y-k.y)<130);if(i>=0){o.tk(i);return}
+   let b=null,bd=120;s.wt.forEach(p=>{const d=Math.hypot(rb.x-76,rb.y-p.y);if(d<bd){bd=d;b=p}});if(b)STG.lb.pick(b)}},
+ click(x,y){const s=SG,rb=s.rb,i=s.cp.findIndex(k=>Math.abs(x-k.x)<60&&Math.abs(y-k.y)<60),g=Math.abs(x-s.gp.x)<56&&Math.abs(y-s.gp.y)<86;
+  if(rb.carry){if(i>=0){rb.tx=s.cp[i].x-70;rb.ty=s.cp[i].y;rb.want={t:'cp',i};return}if(g){rb.tx=s.gp.x-90;rb.ty=s.gp.y;rb.want={t:'gp'};return}}
+  else{if(i>=0&&s.cp[i].tray){rb.tx=s.cp[i].x-70;rb.ty=s.cp[i].y;rb.want={t:'tr',i};return}
+   const p=s.wt.find(p=>Math.abs(x-76)<44&&Math.abs(y-p.y)<26);if(p){rb.tx=126;rb.ty=p.y;rb.want={t:'pk',p};return}}
+  rb.tx=x;rb.ty=y;rb.want=null},
+ drw(c,t){const s=SG,g=s.gp,on=g.cur>0;STG.lb.drw(c,t);
+  s.cp.forEach(k=>{if(k.tray){c.globalAlpha=.6+.4*Math.sin(t/120);c.fillStyle='#ff9bb3';c.beginPath();c.roundRect(k.x-118,k.y-14,72,28,6);c.fill();c.globalAlpha=1;c.fillStyle='#20264d';c.font='700 11px monospace';c.textAlign='center';c.fillText('PERLU GPU',k.x-82,k.y+4)}});
+  c.save();c.translate(g.x,g.y);c.shadowColor='#7fe3a1';c.shadowBlur=on?22:0;
+  c.fillStyle='#1a2050';c.beginPath();c.roundRect(-48,-80,96,160,10);c.fill();c.strokeStyle=on?'#7fe3a1':'#3a4280';c.lineWidth=3;c.stroke();c.shadowBlur=0;
+  for(let i=0;i<2;i++){c.save();c.translate(0,-38+i*76);c.fillStyle='#141833';c.beginPath();c.arc(0,0,28,0,6.283);c.fill();c.rotate(g.a);c.fillStyle=on?'#7fe3a1':'#6b73a8';for(let b=0;b<5;b++){c.rotate(1.2566);c.beginPath();c.ellipse(13,0,13,5,0,0,6.283);c.fill()}c.restore()}
+  c.fillStyle='#ffcf5a';c.fillRect(-40,76,80,4);c.fillStyle='#eef1ff';c.font='700 13px monospace';c.textAlign='center';c.fillText('GPU',0,-86);
+  c.fillStyle='#141833';c.fillRect(-40,90,80,8);c.fillStyle='#7fe3a1';c.fillRect(-40,90,80*(on?1-g.cur/(g.cur+1):0),8);
+  c.fillStyle='#a9b0e0';c.font='11px sans-serif';c.fillText('Antrean '+g.q.length+'/3',0,114);c.restore()},
+ end(){const s=SG,ok=s.miss<=2;
+  let h='<h2 style="margin:0 0 6px">'+(ok?'Lonjakan terlayani!':'Gerbang kewalahan')+'</h2><p>Prompt gagal: <b>'+s.miss+'</b>, overheat: '+s.oh+'.</p>';
+  if(ok){rp('ou',{miss:s.miss,oh:s.oh,n:OUN});const first=S.m===4;if(first){S.m=5;S.stars=1+(S.coins>=50)+(s.miss===0);hud();
+    say('Kamu berhasil! Load balancer, multicore, klaster GPU/TPU, dan koherensi cache bekerja bersama melayani pengguna secara masif.')}
+   h+='<p class="good">Penilaian: '+'★'.repeat(S.stars||1)+'☆'.repeat(3-(S.stars||1))+'</p><div class="sdg">SDG 9: Industri, Inovasi, dan Infrastruktur. Infrastruktur komputasi awan yang tangguh menopang revolusi industri cerdas.</div>'+(S.m===5?sgReport():'')}
+  else h+='<p class="warn">Kirim prompt pink lewat CPU dulu, lalu ke GPU, dan jaga CPU tidak menumpuk.</p>';
+  sgEnd(ok,h)}
+};
+
+const rp=(k,v)=>{(S.rep=S.rep||{})[k]=v};
+const TC={A:'#5ad1e6',B:'#7fe3a1',C:'#c9a6ff'},TN={A:'Kecil',B:'Gambar',C:'Matriks'};
+const amd=v=>{const sp=1/(KAP.serial+(1-KAP.serial)/v);return{sp,lat:Math.round(800/sp)}};
+/* ---- Misi 2: Rak Multicore (potong pekerjaan, bawa potongan ke core kosong) ---- */
+const MX=i=>450+(i%4)*76,MY=i=>140+Math.floor(i/4)*110;
+STG.mc={
+ help:'Ketuk pekerjaan di ban untuk mengambil. PARALEL ke pemotong, lalu ambil potongan dan taruh di core siap. SERIAL hanya ke Core 1. Core mati: dekati dan tahan E (atau ketuk) 0,6 dtk, biaya 10 koin.',
+ intro(){const v=Math.max(1,S.cores),a=amd(v);return '<h2 style="margin:0 0 6px">Rak Multicore: potong dan bagi</h2><p>Setiap pekerjaan punya bagian <b>serial</b> (merah, hanya bisa di Core 1) dan bagian <b>paralel</b> (bisa dipotong). Bawa yang paralel ke pemotong, lalu antar tiap potongan ke core kosong. Nyalakan core mati dengan menahannya 0,6 dtk (10 koin). Selesaikan 3 gelombang dengan latensi 200 ms atau kurang (sekitar 6 core).</p><p class="msg">Sekarang: '+v+' core, latensi '+a.lat+' ms. Koin: '+S.coins+'.</p><div class="row"><button onclick="sgStart()">Mulai</button><button class="alt" onclick="sgQuit()">Keluar</button></div>'},
+ init(){const s=SG;s.cr=[...Array(8)].map((_,i)=>({i,x:MX(i),y:MY(i),on:i<Math.max(1,S.cores),b:0,bt:1}));s.job=null;s.tray=[];s.wv=0;s.nj=1.2;s.late=0;s.jt=0;s.cut=0},
+ spd(){return 230},
+ upd(dt){const s=SG,rb=s.rb;s.t+=dt;if(s.cut>0)s.cut-=dt;
+  s.cr.forEach(k=>{if(k.b>0)k.b=Math.max(0,k.b-dt)});
+  if(!s.job){s.nj-=dt;if(s.nj<=0){s.job={S:1,P:1,sd:0,pd:0};s.jt=0;s.tray=[]}}
+  else{s.jt+=dt;
+   if(s.job.sd&&s.job.pd&&!s.tray.length&&!rb.carry&&s.cr.every(k=>k.b<=0)){if(s.jt>34){s.late++;sgT(360,70,'LAMBAT','#ff8a8a')}else sgT(360,70,'Gelombang selesai','#7fe3a1');s.wv++;s.job=null;s.nj=1.2;if(s.wv>=3)return STG.mc.end()}}
+  if(rb.wi!=null){const k=s.cr[rb.wi];if(rb.mv||Math.hypot(rb.x-k.x,rb.y-k.y)>115)rb.wi=null;else{rb.wk+=dt/.6;if(rb.wk>=1){rb.wi=null;rb.wk=0;
+   if(S.coins<10)sgT(k.x,k.y-50,'Koin kurang','#ff8a8a');else{S.coins-=10;k.on=true;S.cores=Math.max(S.cores,s.cr.filter(q=>q.on).length);hud();sgT(k.x,k.y-50,'Core menyala -10','#7fe3a1')}}}}},
+ pb(t){const s=SG;if(s.rb.carry||!s.job||!s.job[t])return;s.job[t]=0;s.rb.carry={t};s.rb.ar=.45},
+ dc(){const s=SG,p=s.rb.carry;if(!p||p.t!=='P')return;const n=s.cr.filter(k=>k.on).length;s.tray=Array(n).fill(18/n);s.job.pd=1;s.rb.carry=null;s.cut=.8;s.rb.ar=.45},
+ pp(){const s=SG;if(s.rb.carry||!s.tray.length)return;s.rb.carry={t:'pc',w:s.tray.pop()};s.rb.ar=.45},
+ drop(i){const s=SG,p=s.rb.carry,k=s.cr[i];if(!p)return;
+  if(!k.on){sgT(k.x,k.y-50,'Core mati','#ff8a8a');return}
+  if(k.b>0){sgT(k.x,k.y-50,'Core sibuk','#ffcf5a');return}
+  if(p.t==='S'){if(i!==0){sgT(k.x,k.y-50,'Serial: hanya Core 1','#ffcf5a');return}k.b=k.bt=2;s.job.sd=1}
+  else if(p.t==='pc'){k.b=k.bt=p.w}
+  else{sgT(k.x,k.y-50,'Potong dulu','#ffcf5a');return}
+  s.rb.carry=null;s.rb.ar=.45},
+ go(w){const m=STG.mc;if(w.t==='pb')m.pb(w.k);else if(w.t==='dc')m.dc();else if(w.t==='pp')m.pp();else if(w.t==='dk')m.drop(w.i);else{SG.rb.wi=w.i;SG.rb.wk=0}},
+ act(){const s=SG,rb=s.rb,m=STG.mc,d=(x,y)=>Math.hypot(rb.x-x,rb.y-y);
+  const near=f=>{let b=-1,bd=115;s.cr.forEach((k,i)=>{const e=d(k.x,k.y);if(f(k)&&e<bd){bd=e;b=i}});return b};
+  if(rb.carry){if(rb.carry.t==='P'&&d(260,110)<110)return m.dc();const b=near(()=>true);if(b>=0)m.drop(b);return}
+  if(s.tray.length&&d(260,196)<110)return m.pp();
+  if(s.job){if(s.job.S&&d(76,130)<110)return m.pb('S');if(s.job.P&&d(76,210)<110)return m.pb('P')}
+  const b=near(k=>!k.on);if(b>=0){rb.wi=b;rb.wk=0}},
+ click(x,y){const s=SG,rb=s.rb,ci=s.cr.findIndex(k=>Math.abs(x-k.x)<40&&Math.abs(y-k.y)<36);
+  const go=(tx,ty,w)=>{rb.tx=tx;rb.ty=ty;rb.want=w;rb.wi=null};
+  if(rb.carry){if(rb.carry.t==='P'&&Math.abs(x-260)<60&&Math.abs(y-110)<40)return go(200,110,{t:'dc'});if(ci>=0)return go(s.cr[ci].x,s.cr[ci].y+55,{t:'dk',i:ci})}
+  else{if(s.tray.length&&Math.abs(x-260)<70&&Math.abs(y-196)<26)return go(200,196,{t:'pp'});
+   if(s.job){if(s.job.S&&Math.abs(x-76)<44&&Math.abs(y-130)<28)return go(126,130,{t:'pb',k:'S'});if(s.job.P&&Math.abs(x-76)<44&&Math.abs(y-210)<28)return go(126,210,{t:'pb',k:'P'})}
+   if(ci>=0&&!s.cr[ci].on)return go(s.cr[ci].x,s.cr[ci].y+55,{t:'on',i:ci})}
+  go(x,y,null)},
+ drw(c,t){const s=SG,v=s.cr.filter(k=>k.on).length,a=amd(v);
+  c.fillStyle='#161b3d';c.fillRect(20,56,112,370);c.fillStyle='rgba(90,209,230,.2)';for(let i=0;i<8;i++)c.fillRect(24,60+((i*48+t/30)%362),104,3);
+  c.fillStyle='#a9b0e0';c.font='700 11px sans-serif';c.textAlign='center';c.fillText('PEKERJAAN MASUK',76,50);
+  const bx=(y,col,tx)=>{c.fillStyle=col;c.beginPath();c.roundRect(36,y-20,80,40,8);c.fill();c.fillStyle='#20264d';c.font='700 14px monospace';c.fillText(tx,76,y+5)};
+  if(s.job){if(s.job.S)bx(130,'#ff8a8a','SERIAL');if(s.job.P)bx(210,'#5ad1e6','PARALEL')}
+  c.fillStyle=s.cut>0?'#ffcf5a':'#4a548f';c.beginPath();c.roundRect(210,80,100,60,8);c.fill();c.fillStyle='#eef1ff';c.font='700 12px sans-serif';c.fillText('PEMOTONG',260,106);c.font='11px sans-serif';c.fillText(s.cut>0?'ZZZT!':'taruh PARALEL',260,124);
+  s.tray.forEach((w,j)=>{c.fillStyle='#5ad1e6';c.beginPath();c.roundRect(212+j*27,184,23,24,4);c.fill()});
+  c.fillStyle='#a9b0e0';c.font='11px sans-serif';c.fillText('potongan',260,226);
+  s.cr.forEach(k=>{chip(c,k.x,k.y,56,'C'+(k.i+1),k.on?(k.b>0?'kerja':'siap'):'mati',k.b>0?'rgba(127,227,161,.55)':k.on?null:'rgba(20,24,51,.7)',0);
+   if(k.b>0){c.fillStyle='#141833';c.fillRect(k.x-28,k.y+36,56,6);c.fillStyle='#7fe3a1';c.fillRect(k.x-28,k.y+36,56*(1-k.b/k.bt),6)}
+   if(s.rb.wi===k.i){c.strokeStyle='#7fe3a1';c.lineWidth=4;c.beginPath();c.arc(k.x,k.y,44,-1.57,-1.57+6.283*s.rb.wk);c.stroke()}});
+  c.fillStyle='#eef1ff';c.textAlign='left';c.font='700 13px sans-serif';c.fillText('Gelombang '+Math.min(3,s.wv+1)+'/3   Core '+v+'   Percepatan '+a.sp.toFixed(2)+'x   Latensi '+a.lat+' ms (target 200)   Koin '+S.coins,150,24);
+  c.fillStyle='#a9b0e0';c.font='11px sans-serif';c.fillText('Terlambat '+s.late+'/1',150,42)},
+ end(){const s=SG,v=s.cr.filter(k=>k.on).length,a=amd(v),ok=a.lat<=200&&s.late<=1;
+  rp('mc',{v,lat:a.lat,sp:a.sp,late:s.late});
+  let h='<h2 style="margin:0 0 6px">'+(ok?'Rak berjalan paralel!':'Belum cukup cepat')+'</h2><p>Core aktif <b>'+v+'</b>, percepatan <b>'+a.sp.toFixed(2)+'x</b>, latensi <b class="'+(a.lat<=200?'good':'warn')+'">'+a.lat+' ms</b>. Gelombang lambat: '+s.late+'.</p>';
+  if(ok){if(S.m===1){S.m=2;S.coins+=40;hud();say('Latensi turun ke '+a.lat+' ms. Bonus 40 koin! Sekarang waktunya klaster GPU/TPU.')}h+='<p class="good">Bagian serial 10% membuat percepatan tidak pernah tak terbatas.</p>'}
+  else h+='<p class="warn">'+(a.lat>200?'Nyalakan lebih banyak core (sekitar 6).':'Terlalu banyak gelombang lambat: bawa potongan lebih cepat.')+'</p>';
+  sgEnd(ok,h)}
+};
+/* ---- Misi 3: Klaster GPU/TPU (pabrik beban: cocokkan barang ke mesin) ---- */
+function sgBuy(t,c){if(S.coins<c)return;S.coins-=c;S[t]++;hud();sgP(STG.gc.intro())}
+STG.gc={...STG.lb,
+ help:'Bawa barang dari ban ke mesin yang cocok: biru ke CPU, hijau ke GPU, ungu ke TPU. Salah mesin = 3x lebih lambat dan cepat panas.',
+ intro(){const acc=S.gpu*KAP.gpu+S.tpu*KAP.tpu,ok=acc>=60&&S.gpu>=1;return '<h2 style="margin:0 0 6px">Klaster GPU/TPU: pabrik beban</h2><p>Beli akselerator sampai minimal 60 prompt/dtk dan miliki minimal 1 GPU. Misi 5 mengirim beban pink ke GPU, sedangkan TPU tetap dapat menangani beban matriks yang cocok. Koin: <b>'+S.coins+'</b>.</p><div class="row"><span>GPU: <b>'+S.gpu+'</b> (+12/dtk)</span><button onclick="sgBuy(\'gpu\',40)">Beli 40</button></div><div class="row"><span>TPU: <b>'+S.tpu+'</b> (+20/dtk)</span><button onclick="sgBuy(\'tpu\',70)">Beli 70</button></div><div class="row"><span>Akselerator: <b class="'+(ok?'good':'warn')+'">'+acc+'</b>/60 prompt/dtk</span><div class="bar"><i style="width:'+Math.min(100,acc/60*100)+'%"></i></div></div><div class="row">'+(ok?'<button onclick="sgStart()">Mulai</button>':'<p class="warn">Syarat belum terpenuhi: perlu kapasitas akselerator minimal 60 prompt/dtk dan sedikitnya 1 GPU.</p>')+'<button class="alt" onclick="sgQuit()">Keluar</button></div>'},
+ init(){const s=SG;s.N=14;s.mx=3;s.cp=[0,1,2].map(i=>({n:['CPU','GPU x'+S.gpu,'TPU x'+S.tpu][i],c:[3,2+S.gpu*1.5,2+S.tpu*2.5][i],x:380,y:105+i*115,q:[],qt:[],cur:0,mm:0,th:0,heat:0}));s.wt=[];s.nx=0;s.sp=1;s.miss=0;s.oh=0;s.wsum=0;s.snt=0;s.id=0;s.bad=0},
+ upd(dt){const s=SG,pool=['A'].concat(S.gpu?['B','B']:[]).concat(S.tpu?['C']:[]);s.t+=dt;s.sp-=dt;
+  if(s.nx<14&&s.sp<=0){if(s.wt.some(p=>p.y<110))s.sp=.3;else{s.nx++;s.sp=Math.max(2.4,3.8-s.nx*.1);s.wt.push({id:++s.id,w:3+Math.floor(Math.random()*6),ty:pool[Math.floor(Math.random()*pool.length)],y:76,age:0})}}
+  s.wt=s.wt.filter(p=>{p.age+=dt;p.y+=dt*(24+s.nx*1.4);if(p.y>412){s.miss++;sgT(76,400,'LEWAT! GAGAL','#ff8a8a');return false}return true});
+  s.cp.forEach((k,i)=>{if(k.th>0)k.th-=dt;
+   if(k.cur<=0&&k.q.length){k.cur=k.q.shift();k.mm='ABC'[i]!==k.qt.shift()}
+   if(k.cur>0){k.cur-=k.c*(k.mm?.35:1)*(k.th>0?.4:1)*dt;k.heat=Math.max(0,Math.min(1,k.heat+(k.mm?.4:-.2)*dt));if(k.cur<=0){k.cur=0;if(k.mm)s.bad++}}
+   else k.heat=Math.max(0,k.heat-.25*dt);
+   if(k.heat>=1&&k.th<=0){k.th=4;k.heat=.5;s.oh++;sgT(k.x,k.y-70,'OVERHEAT','#ff8a8a')}});
+  if(s.nx>=14&&!s.wt.length&&!s.rb.carry&&s.cp.every(k=>!k.q.length&&k.cur<=0))STG.gc.end()},
+ drop(i){const s=SG,k=s.cp[i],p=s.rb.carry;if(!p)return;
+  if((i===1&&!S.gpu)||(i===2&&!S.tpu)){sgT(k.x,k.y-70,'Mesin belum dibeli','#ff8a8a');return}
+  if(k.q.length>=3){sgT(k.x,k.y-70,'ANTREAN PENUH','#ff8a8a');return}
+  k.q.push(p.w);k.qt.push(p.ty);s.rb.carry=null;s.rb.ar=.45;s.wsum+=p.age;s.snt++},
+ drw(c,t){const s=SG;STG.lb.drw(c,t);
+  s.wt.forEach(p=>{const y=p.y;c.fillStyle=TC[p.ty];c.beginPath();c.roundRect(36,y-20,80,40,8);c.fill();c.fillStyle='#20264d';c.font='700 13px monospace';c.textAlign='center';c.fillText(TN[p.ty]+' '+p.w,76,y+2);c.fillRect(42,y+9,68,5);c.fillStyle=p.y>330?'#e0566e':'#fff';c.fillRect(42,y+9,68*Math.max(0,1-(p.y-76)/336),5)});
+  c.fillStyle='#a9b0e0';c.font='11px sans-serif';c.textAlign='left';c.fillText('Biru: CPU   Hijau: GPU   Ungu: TPU   Salah mesin = lambat dan panas',150,42)},
+ end(){const s=SG,sc=Math.max(0,100-s.miss*12-s.bad*6-s.oh*10),ok=s.miss<=3&&sc>=40;rp('gc',{sc,bad:s.bad,oh:s.oh,miss:s.miss});
+  let h='<h2 style="margin:0 0 6px">'+(ok?'Klaster menyala!':'Pabrik kewalahan')+'</h2><p>Skor <b>'+sc+'</b>. Salah mesin: '+s.bad+', overheat: '+s.oh+', gagal: '+s.miss+'.</p>';
+  if(ok){if(S.m===2){S.m=3;hud();say('Klaster menyala! Tapi banyak prosesor memegang salinan data yang sama di cache masing-masing. Ayo ke Cache Koheren.')}h+='<p class="good">GPU unggul untuk tugas seragam, TPU untuk matriks AI, CPU untuk tugas kecil beragam. Dalam taksonomi Flynn, GPU/TPU berkarakter SIMD (satu instruksi, banyak data), sedangkan multicore CPU berkarakter MIMD.</p>'}
+  else h+='<p class="warn">Cocokkan warna barang dengan mesin. Salah mesin membuatnya lambat dan panas.</p>';
+  sgEnd(ok,h)}
+};
+function sgReport(){const r=S.rep||{},L=[['Load Balancer',r.lb&&r.lb.sc,r.lb&&'Gagal '+r.lb.miss+', overheat '+r.lb.oh],['Rak Multicore',r.mc&&Math.max(0,Math.round(Math.min(1,r.mc.sp/4)*100)-r.mc.late*15),r.mc&&r.mc.v+' core, '+r.mc.sp.toFixed(1)+'x, '+r.mc.lat+' ms'],['Klaster GPU/TPU',r.gc&&r.gc.sc,r.gc&&'Salah mesin '+r.gc.bad+', overheat '+r.gc.oh],['Cache Koheren',r.ca&&Math.max(0,100-r.ca.stale*18),r.ca&&'Data basi '+r.ca.stale],['Gerbang Pengguna',r.ou&&Math.max(0,100-r.ou.miss*15-r.ou.oh*5),r.ou&&'Gagal '+r.ou.miss+', overheat '+r.ou.oh]].filter(x=>x[1]!=null&&x[1]!==undefined);
+  if(!L.length)return '';const avg=Math.round(L.reduce((a,b)=>a+b[1],0)/L.length),gr=avg>=90?'S':avg>=75?'A':avg>=60?'B':'C',w=L.reduce((a,b)=>b[1]<a[1]?b:a);
+  return '<h2 style="margin:12px 0 6px">Performance report</h2><div class="row"><span>Nilai akhir</span><b class="good">'+gr+' ('+avg+')</b></div>'+L.map(x=>'<div class="row"><span>'+x[0]+'<br><small>'+x[2]+'</small></span><div class="bar"><i style="width:'+x[1]+'%"></i></div><b>'+x[1]+'</b></div>').join('')+'<p class="msg">Paling lemah: <b>'+w[0]+'</b>. Ulangi misi itu untuk menaikkan nilai.</p><div class="row"><span>Koin sisa <b>'+S.coins+'</b></span><span>Kapasitas klaster <b>'+cap()+'</b> prompt/dtk</span></div>'}
+
+/* ---------- Dashboard analitik: Speedup, Rasio Operasi Koheren, Estimasi Throughput ---------- */
+function dashHtml(){
+  const r=S.rep||{},f=(n,d)=>(+n).toFixed(d),mx=1/KAP.serial;
+  const bar=(p,c)=>'<div class="bar"><i style="width:'+Math.max(0,Math.min(100,p))+'%;background:'+(c||'#5ad1e6')+'"></i></div>';
+  let h='<h2 style="margin:12px 0 6px">📊 Dashboard Analitik</h2><p class="help">Seluruh metrik berasal dari hasil simulasi edukatif. Parameter tidak mewakili benchmark perangkat keras atau layanan cloud komersial.</p>';
+  if(r.mc){const sp=r.mc.sp,v=r.mc.v;
+    h+='<p style="margin:8px 0 2px"><b>1. Speedup Factor (Misi 2, multicore)</b></p><div class="row"><span>Speedup <b class="good">'+f(sp,2)+'x</b> dengan '+v+' core, latensi '+r.mc.lat+' ms</span><span>Efisiensi <b>'+f(sp/v*100,0)+'%</b></span></div><div class="row"><span>Batas Amdahl: <b>'+mx+'x</b></span>'+bar(sp/mx*100,'#b69cff')+'</div>'
+     +'<div style="display:flex;gap:4px;align-items:flex-end;height:64px;margin:6px 0">'+[1,2,3,4,5,6,7,8].map(n=>'<div style="flex:1;text-align:center;font-size:10px"><div style="height:'+(amd(n).sp/mx*54)+'px;background:'+(n===v?'#ffcf5a':'#3a4280')+';border-radius:3px 3px 0 0"></div>'+n+'</div>').join('')+'</div><p class="help">Batang: speedup teoretis per jumlah core. Kuning: pilihanmu. Efisiensi turun karena bagian serial 10%.</p>'}
+  if(r.ca){const st=r.ca.stale,hit=Math.round((CN-st)/CN*100),iv=S.cinv||0,wb=S.cwb||0;
+    h+='<p style="margin:8px 0 2px"><b>2. Rasio Operasi Koheren (Misi 4, cache MESI)</b></p><div class="row"><span>Operasi koheren <b class="'+(hit>=90?'good':'warn')+'">'+hit+'%</b> ('+(CN-st)+'/'+CN+' operasi tidak tercatat sebagai data basi)</span>'+bar(hit,'#7fe3a1')+'</div><div class="row"><span>Operasi data basi: <b>'+st+'</b></span><span>Aksi invalidasi pemain: <b>'+iv+'</b></span><span>Aksi write-back pemain: <b>'+wb+'</b></span><span>Aktivitas bus tercatat: <b>'+(iv+wb)+'</b></span></div><p class="help">Rumus: (18 − operasi data basi) / 18 × 100%. Ini adalah indikator keberhasilan koherensi dalam simulasi, bukan Cache Hit Ratio konvensional (cache hit ÷ total akses cache).</p>'}
+  if(r.ou){const n=r.ou.n||16,sv=n-r.ou.miss,c=cap(),eff=Math.round(c*sv/n),pct=Math.round(sv/n*100);
+    h+='<p style="margin:8px 0 2px"><b>3. Estimasi Throughput Efektif (Misi 5, lonjakan)</b></p><div class="row"><span>Kapasitas model terpasang <b>'+c+'</b> prompt/dtk</span><span>Estimasi throughput <b class="good">'+eff+'</b> prompt/dtk</span></div><div class="row"><span>Rasio batch selesai <b>'+pct+'%</b> ('+sv+'/'+n+' batch, overheat '+r.ou.oh+')</span>'+bar(pct,'#ffcf5a')+'</div><p class="help">Estimasi throughput = kapasitas model × (batch selesai ÷ total batch). Ini pendekatan simulasi, bukan pengukuran throughput server nyata. SDG 9: layanan yang lebih tinggi menggambarkan kapasitas infrastruktur yang lebih baik dalam model ini.</p>'}
+  if(r.lb)h+='<p style="margin:8px 0 2px"><b>Pendukung:</b> Load Balancer gagal '+r.lb.miss+', overheat '+r.lb.oh+'.'+(r.gc?' Akselerator: '+(S.gpu*KAP.gpu+S.tpu*KAP.tpu)+' prompt/dtk ('+S.gpu+' GPU, '+S.tpu+' TPU).':'')+'</p>';
+  return h}
+function openDash(){const has=S.rep&&Object.keys(S.rep).length;modal((has?dashHtml():'<h2>📊 Dashboard Analitik</h2><p>Belum ada data. Selesaikan misi dulu, lalu metrik Speedup, Hit Ratio, dan Throughput muncul di sini.</p>')+'<div class="row"><button class="alt" onclick="closeM()">Tutup</button></div>')}
+{const _sr=sgReport;sgReport=function(){const x=_sr();return x?x+dashHtml():x}}
+
+/* ---------- Catatan dosen + uji konsep setelah Misi 4 ---------- */
+function cacheLesson(s,ok){
+  const hit=Math.round((CN-s.stale)/CN*100),iv=S.cinv||0,wb=S.cwb||0;
+  return '<div style="background:#141833;border:2px solid #3a4280;border-radius:14px;padding:10px;margin:8px 0;line-height:1.4;font-size:14px"><b style="color:#ffcf5a">📘 Catatan dosen: apa yang baru terjadi?</b><br>• Rasio operasi koheren <b>'+hit+'%</b> (bukan Cache Hit Ratio konvensional). Aksi invalidasi pemain '+iv+', aksi write-back pemain '+wb+'; jumlahnya dipakai sebagai indikator aktivitas bus dalam simulasi.<br>• <b>Snooping</b>: semua cache mengawasi bus bersama. Cocok untuk core sedikit (SMP), tetapi bus menyempit saat core bertambah. <b>Directory-based</b>: direktori mencatat siapa memegang salinan, sehingga hanya cache terkait yang dihubungi. Lebih skalabel untuk klaster besar.<br>• <b>False sharing</b>: dua core menulis variabel berbeda di satu cache line, sehingga line terus di-invalidate walau datanya tidak dibagi.<br>• <b>Shared memory</b> (satu ruang alamat, butuh koherensi) vs <b>message passing</b> (tiap node punya memori sendiri, seperti klaster server).</div>'+(ok?'<div class="row"><button onclick="cqz(0)">Uji konsep (+20 koin)</button></div>':'')}
+const CQ=[
+ {q:'Pada bus snooping, apa yang dilakukan setiap cache?',o:['Mengawasi transaksi bus untuk menjaga salinan tetap koheren','Menghapus seluruh isinya tiap detik','Menunggu direktori pusat memberi perintah'],a:0},
+ {q:'Mengapa protokol directory-based lebih cocok untuk klaster besar?',o:['Hanya cache pemegang salinan yang dihubungi, bukan seluruh bus','Karena tidak memerlukan cache sama sekali','Karena semua core memakai satu cache line'],a:0},
+ {q:'Dua core menulis variabel berbeda di satu cache line sehingga line bolak-balik di-invalidate. Namanya?',o:['False sharing','Cache hit','Write-back murni'],a:0},
+ {q:'Dalam taksonomi Flynn, GPU/TPU paling dekat dengan?',o:['SIMD (satu instruksi, banyak data)','SISD (satu instruksi, satu data)','Tidak termasuk klasifikasi apa pun'],a:0}];
+let cqs=0,cqw=0;
+function cqz(i,m){
+  if(i>=CQ.length){const ok=cqs>=3;if(ok&&!S.cqp){S.cqp=1;S.coins+=20;hud()}
+    return sgP('<h2 style="margin:0 0 6px">Hasil uji konsep</h2><p>Benar pada percobaan pertama: <b>'+cqs+'/'+CQ.length+'</b>.'+(ok?' Kamu dapat 20 koin!':' Ulangi untuk bonus koin (butuh 3 benar).')+'</p><div class="row"><button class="alt" onclick="cqs=0;cqw=0;cqz(0)">Ulangi</button><button onclick="sgQuit()">Lanjut</button></div>')}
+  if(i===0&&!m){cqs=0;cqw=0}
+  const q=CQ[i],o=[0,1,2].sort(()=>Math.random()-.5);
+  sgP('<h2 style="margin:0 0 6px">Uji konsep '+(i+1)+'/'+CQ.length+'</h2><p>'+q.q+'</p>'+o.map(j=>'<div class="row"><button class="alt" style="flex:1;text-align:left" onclick="cqa('+i+','+j+')">'+q.o[j]+'</button></div>').join('')+'<p class="msg warn">'+(m||'')+'</p>')}
+function cqa(i,j){if(j===CQ[i].a){if(!cqw)cqs++;cqw=0;cqz(i+1)}else{cqw=1;cqz(i,'Belum tepat. Coba lagi.')}}
+
+/* ---------- Dana darurat agar Misi 5 tidak buntu secara ekonomi ---------- */
+{const oi=STG.out.intro;STG.out.intro=function(){let n='';const c=cap();
+  if(c<100&&S.m>=4&&!S.dana){const need=Math.ceil((100-c)/KAP.gpu)*40;if(S.coins<need){S.dana=1;S.coins=need;hud();n='<p class="good">Dana darurat: kota memberi koin agar kamu bisa menambah GPU/TPU di Klaster (SDG 9: investasi infrastruktur).</p>'}}
+  return oi.call(this)+n}}
+
+let sgl=0;
+function sgLoop(t){requestAnimationFrame(sgLoop);const dt=Math.min(.05,(t-sgl)/1000);sgl=t;if(!SG)return;
+  const st=STG[SG.k];
+  if(SG.ph==='run'){sgMove(dt,st.spd());if(SG&&SG.ph==='run')st.upd(dt);if(!SG)return;SG.fl.forEach(f=>f.l-=dt);SG.fl=SG.fl.filter(f=>f.l>0)}
+  const c=sx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,SW,SH);
+  c.fillStyle='#20264d';c.fillRect(0,0,SW,SH);c.strokeStyle='#2c3470';c.lineWidth=1;
+  for(let x=0;x<SW;x+=40){c.beginPath();c.moveTo(x,0);c.lineTo(x,SH);c.stroke()}
+  for(let y=0;y<SH;y+=40){c.beginPath();c.moveTo(0,y);c.lineTo(SW,y);c.stroke()}
+  st.drw(c,t);
+  const rb=SG.rb;if(rb.ar>0)rb.ar-=dt;drawBot(c,rb.x,rb.y,t,rb.face,O);
+  const ex=rb.ar>0?Math.sin((1-rb.ar/.45)*Math.PI):0;c.lineCap='round';c.lineWidth=6;
+  [-1,1].forEach(sd=>{const ax=rb.x+sd*18,ay=rb.y+4;let hx=rb.x+sd*26+rb.face*ex*36,hy=rb.y+16-ex*12;if(rb.carry){hx=rb.x+sd*20;hy=rb.y-44}
+   c.strokeStyle=O.c;c.beginPath();c.moveTo(ax,ay);c.lineTo(hx,hy);c.stroke();c.fillStyle='#eef1ff';c.beginPath();c.arc(hx,hy,5,0,6.283);c.fill()});
+  if(rb.carry){const p=rb.carry;c.fillStyle=p.ty?TC[p.ty]:p.t==='S'?'#ff8a8a':p.t?'#5ad1e6':p.w<=4?'#7fe3a1':p.w<=7?'#ffcf5a':'#ff9bb3';c.beginPath();c.roundRect(rb.x-34,rb.y-72,68,24,6);c.fill();c.fillStyle='#20264d';c.font='700 13px monospace';c.textAlign='center';c.fillText(p.t==='S'?'Serial':p.t==='P'?'Paralel':p.t==='pc'?'Potongan':'Beban '+p.w,rb.x,rb.y-55)}
+  SG.fl.forEach(f=>{c.globalAlpha=Math.min(1,f.l);c.fillStyle=f.c;c.font='800 14px sans-serif';c.textAlign='center';c.fillText(f.t,f.x,f.y-(1.4-f.l)*30);c.globalAlpha=1})}
+requestAnimationFrame(sgLoop);
+wdR();requestAnimationFrame(pvLoop);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
